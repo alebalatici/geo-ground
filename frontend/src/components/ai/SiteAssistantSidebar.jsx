@@ -26,6 +26,7 @@ export default function SiteAssistantSidebar({ activeSite, activeYear = null }) 
         metrics: null,
       },
     ]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reset only when the site changes, not on every new object
   }, [activeSite?.id]);
 
   useEffect(() => {

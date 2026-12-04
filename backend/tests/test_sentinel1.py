@@ -1,5 +1,5 @@
 import unittest
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
 
 from app.integrations.gee.client import init_gee
 from app.integrations.gee.sentinel1 import get_sentinel1_sar_series

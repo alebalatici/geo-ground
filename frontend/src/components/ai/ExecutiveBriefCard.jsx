@@ -2,42 +2,28 @@ import { useEffect, useState } from 'react';
 import { fetchExecutiveSummary } from "../../api/intelligenceApi.js";
 
 export default function ExecutiveBriefCard({ siteId }) {
-    // retains the text/object from the AI summary
-    const [brief, setBrief] = useState(null);
-    // when the call to the API is done, this will be set to true --> Generating executive summary
-    const [loading, setLoading] = useState(true);
-    // retains the error message if it does not find the site
-    const [error, setError] = useState(null);
+    // result of the last finished request: which site it was for, plus the summary or the error
+    const [result, setResult] = useState({ siteId: null, brief: null, error: null });
+    // still loading while the finished result belongs to another site (or to none yet)
+    const loading = result.siteId !== siteId;
+    const brief = loading ? null : result.brief;
+    const error = loading ? null : result.error;
 
     // executes automatically when the siteId changes
     useEffect(() => {
         // if no site id is selected, return - we don't send any request to the backend
         if (!siteId) return;
 
-        // flag for assurance: prevents the component from rendering after the unmounting
-        // before the API call is done
+        // flag for assurance: prevents updating state after unmount or after the site changed
         let isMounted = true;
-        setLoading(true);
-        setError(null);
 
         // fetch the AI summary from the backend
         fetchExecutiveSummary(siteId)
             .then((data) => {
-                // if the component is still mounted, update the state
-                if (isMounted) {
-                    setBrief(data);
-                    setLoading(false);
-                }
+                if (isMounted) setResult({ siteId, brief: data, error: null });
             })
             .catch((err) => {
-                if (isMounted) {
-                    setError(err.message);
-                }
-            })
-            .finally(() => {
-                if (isMounted) {
-                    setLoading(false);
-                }
+                if (isMounted) setResult({ siteId, brief: null, error: err.message });
             });
 
         // cleanup function: when the component is unmounted, set the flag to false

@@ -1,13 +1,17 @@
+import argparse
 from datetime import date, datetime, timedelta, timezone
 import logging
+from pathlib import Path
+import sys
 from typing import Any
 
 from app.db.session import SessionLocal, init_db
 from app.integrations.gee.aggregator import fetch_full_site_telemetry
 from app.integrations.gee.validator import validate_romania_polygon
-from app.models.spatial import AlertSeverity, SiteCategory
+from app.models.spatial import AlertSeverity, SiteAlert, SiteCategory
 from app.repositories.site_repository import SiteRepository
 from app.services.alert_engine import evaluate_site_anomalies
+from scripts.sites_geojson import SitesFileError, load_sites_geojson
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
 logger = logging.getLogger(__name__)
@@ -221,12 +225,47 @@ def build_calibrated_archive(profile: str) -> tuple[list[dict[str, Any]], dict[s
     return snapshots, alert_map[profile]
 
 
-def seed_romania_hubs(use_live_gee: bool = False) -> int:
+DEFAULT_SITES_FILE = Path(__file__).resolve().parent.parent / "data" / "sites.geojson"
+
+
+def hubs_from_sites_file(path: str | Path) -> list[dict[str, Any]]:
     """
-    Insert Romanian demo hubs if not already present. Returns count of newly created sites.
+    Load real sites from a GeoJSON file and convert them into
+    the same hub dicts as ROMANIA_DEMO_HUBS.
+    :param path: path to a GeoJSON FeatureCollection (see scripts/sites_geojson.py)
+    :return: list of hub dicts ready for seed_romania_hubs
+    """
+    hubs = []
+    for site in load_sites_geojson(path):
+        site = dict(site)
+        site["category"] = _resolve_category([site.pop("category_name"), "INDUSTRIAL"])
+        hubs.append(site)
+    return hubs
+
+
+def _demo_alert(site_id: Any, alert_data: dict[str, Any]) -> SiteAlert:
+    """Build the calibrated alert row that matches a hub's demo archive."""
+    return SiteAlert(
+        site_id=site_id,
+        severity=alert_data["severity"],
+        signal_type=alert_data["signal_type"],
+        ndvi_delta_pct=alert_data["ndvi_delta_pct"],
+        sar_vv_delta_db=alert_data["sar_vv_delta_db"],
+        confidence_score=alert_data["confidence_score"],
+    )
+
+
+def seed_romania_hubs(
+    use_live_gee: bool = False,
+    hubs: list[dict[str, Any]] | None = None,
+) -> int:
+    """
+    Insert Romanian hubs if not already present. Returns count of newly created sites.
     :param use_live_gee: if True, fetch live GEE telemetry instead of calibrated demo archives
+    :param hubs: sites to insert; defaults to the built-in ROMANIA_DEMO_HUBS
     :return: count of newly created sites
     """
+    hubs = ROMANIA_DEMO_HUBS if hubs is None else hubs
     init_db()
     with SessionLocal() as db:
         repo = SiteRepository(db=db)
@@ -235,7 +274,7 @@ def seed_romania_hubs(use_live_gee: bool = False) -> int:
         existing_sites = repo.list_sites()
         existing_names = {s.name for s in existing_sites}
 
-        for hub in ROMANIA_DEMO_HUBS:
+        for hub in hubs:
             if hub["name"] in existing_names:
                 logger.info("Skipping existing hub: %s", hub["name"])
                 continue
@@ -253,7 +292,12 @@ def seed_romania_hubs(use_live_gee: bool = False) -> int:
                 metadata_json=hub["metadata"],
             )
 
-            if use_live_gee:
+            if not use_live_gee:
+                snapshots, alert_data = build_calibrated_archive(hub["profile"])
+                repo.upsert_snapshots(site.id, snapshots)
+                repo.save_alert(_demo_alert(site.id, alert_data))
+                logger.info("Seeded %s with %d calibrated snapshots.", hub["name"], len(snapshots))
+            else:
                 logger.info("Fetching live GEE telemetry for %s...", hub["name"])
                 today = datetime.now(timezone.utc).date()
                 bundle = fetch_full_site_telemetry(
@@ -277,3 +321,49 @@ def seed_romania_hubs(use_live_gee: bool = False) -> int:
                     repo.save_alert(alert_obj)
 
         return created_count
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Seed GeoGround with monitored sites.")
+    parser.add_argument(
+        "--sites-file",
+        default=None,
+        help=f"GeoJSON FeatureCollection of real sites (e.g. {DEFAULT_SITES_FILE}). "
+        "Without it, the built-in demo hubs are used.",
+    )
+    parser.add_argument(
+        "--live-gee",
+        action="store_true",
+        help="Fetch live Earth Engine telemetry instead of calibrated demo archives.",
+    )
+    parser.add_argument(
+        "--check-only",
+        action="store_true",
+        help="Only validate the sites file and print a summary; do not touch the database.",
+    )
+    args = parser.parse_args(argv)
+
+    hubs = None
+    if args.sites_file:
+        try:
+            hubs = hubs_from_sites_file(args.sites_file)
+        except SitesFileError as exc:
+            logger.error("%s", exc)
+            return 1
+        logger.info("Loaded %d valid site(s) from %s", len(hubs), args.sites_file)
+
+    if args.check_only:
+        for hub in hubs or ROMANIA_DEMO_HUBS:
+            logger.info(
+                "OK  %-55s %-14s %7.2f ha  %s",
+                hub["name"], hub["city"], hub["area_hectares"], hub["profile"],
+            )
+        return 0
+
+    created = seed_romania_hubs(use_live_gee=args.live_gee, hubs=hubs)
+    logger.info("Done: %d new site(s) created.", created)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

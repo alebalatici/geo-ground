@@ -1,0 +1,320 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              23.781,
+              46.842
+            ],
+            [
+              23.7865,
+              46.842
+            ],
+            [
+              23.7865,
+              46.846
+            ],
+            [
+              23.781,
+              46.846
+            ],
+            [
+              23.781,
+              46.842
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Tetarom III Industrial & Logistics Corridor (Jucu)",
+        "city": "Cluj-Napoca",
+        "category": "INDUSTRIAL",
+        "profile": "STRUCTURAL_EXPANSION",
+        "area_hectares": 18.4,
+        "construction_start": null,
+        "completion_date": null,
+        "evidence": null,
+        "metadata": {
+          "sector": "Industrial & Logistics",
+          "est_eur_sqm": 85,
+          "placeholder": "Demo box polygon - replace with the real site polygon"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              23.565,
+              46.81
+            ],
+            [
+              23.5698,
+              46.81
+            ],
+            [
+              23.5698,
+              46.8135
+            ],
+            [
+              23.565,
+              46.8135
+            ],
+            [
+              23.565,
+              46.81
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Lomb / Cluj Innovation Park North Expansion",
+        "city": "Cluj-Napoca",
+        "category": "COMMERCIAL",
+        "profile": "CONVERSION_ACTIVE",
+        "area_hectares": 14.2,
+        "construction_start": null,
+        "completion_date": null,
+        "evidence": null,
+        "metadata": {
+          "sector": "Mixed-Use & Tech Campus",
+          "est_eur_sqm": 140,
+          "placeholder": "Demo box polygon - replace with the real site polygon"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              23.482,
+              46.7445
+            ],
+            [
+              23.4862,
+              46.7445
+            ],
+            [
+              23.4862,
+              46.7475
+            ],
+            [
+              23.482,
+              46.7475
+            ],
+            [
+              23.482,
+              46.7445
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Florești West Retail & Warehousing Zone",
+        "city": "Cluj-Napoca",
+        "category": "RETAIL",
+        "profile": "LAND_CLEARING",
+        "area_hectares": 9.6,
+        "construction_start": null,
+        "completion_date": null,
+        "evidence": null,
+        "metadata": {
+          "sector": "Retail Park",
+          "est_eur_sqm": 115,
+          "placeholder": "Demo box polygon - replace with the real site polygon"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              26.119,
+              44.5005
+            ],
+            [
+              26.1238,
+              44.5005
+            ],
+            [
+              26.1238,
+              44.5038
+            ],
+            [
+              26.119,
+              44.5038
+            ],
+            [
+              26.119,
+              44.5005
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Pipera Nord Commercial & Logistics Hub",
+        "city": "Bucharest",
+        "category": "COMMERCIAL",
+        "profile": "CONVERSION_ACTIVE",
+        "area_hectares": 12.8,
+        "construction_start": null,
+        "completion_date": null,
+        "evidence": null,
+        "metadata": {
+          "sector": "Commercial & Retail",
+          "est_eur_sqm": 260,
+          "placeholder": "Demo box polygon - replace with the real site polygon"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              25.951,
+              44.453
+            ],
+            [
+              25.957,
+              44.453
+            ],
+            [
+              25.957,
+              44.457
+            ],
+            [
+              25.951,
+              44.457
+            ],
+            [
+              25.951,
+              44.453
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "A1 West Logistics Park (Chiajna Corridor)",
+        "city": "Bucharest",
+        "category": "LOGISTICS",
+        "profile": "BASELINE_STABLE",
+        "area_hectares": 21.5,
+        "construction_start": null,
+        "completion_date": null,
+        "evidence": null,
+        "metadata": {
+          "sector": "Industrial & Logistics",
+          "est_eur_sqm": 110,
+          "placeholder": "Demo box polygon - replace with the real site polygon"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              21.272,
+              45.803
+            ],
+            [
+              21.2772,
+              45.803
+            ],
+            [
+              21.2772,
+              45.8068
+            ],
+            [
+              21.272,
+              45.8068
+            ],
+            [
+              21.272,
+              45.803
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Dumbrăvița / Giarmata Airport Logistics Hub",
+        "city": "Timișoara",
+        "category": "LOGISTICS",
+        "profile": "STRUCTURAL_EXPANSION",
+        "area_hectares": 16.7,
+        "construction_start": null,
+        "completion_date": null,
+        "evidence": null,
+        "metadata": {
+          "sector": "Industrial & Logistics",
+          "est_eur_sqm": 78,
+          "placeholder": "Demo box polygon - replace with the real site polygon"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              21.192,
+              45.7105
+            ],
+            [
+              21.1965,
+              45.7105
+            ],
+            [
+              21.1965,
+              45.7138
+            ],
+            [
+              21.192,
+              45.7138
+            ],
+            [
+              21.192,
+              45.7105
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Calea Șagului South Retail & Distribution Park",
+        "city": "Timișoara",
+        "category": "RETAIL",
+        "profile": "BASELINE_STABLE",
+        "area_hectares": 11.3,
+        "construction_start": null,
+        "completion_date": null,
+        "evidence": null,
+        "metadata": {
+          "sector": "Retail Park",
+          "est_eur_sqm": 95,
+          "placeholder": "Demo box polygon - replace with the real site polygon"
+        }
+      }
+    }
+  ]
+}

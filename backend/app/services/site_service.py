@@ -5,11 +5,10 @@ import io
 import math
 from typing import Any
 from uuid import UUID
-from app.integrations.gee.validator import InvalidPolygonError, validate_romania_polygon
 from sqlalchemy.orm import Session
 
 from app.integrations.gee.aggregator import fetch_full_site_telemetry
-from app.integrations.gee.validator import validate_romania_polygon
+from app.integrations.gee.validator import InvalidPolygonError, validate_romania_polygon
 from app.models.geometry_utils import wkb_element_to_geojson
 from app.models.spatial import SiteCategory
 from app.repositories.site_repository import SiteRepository

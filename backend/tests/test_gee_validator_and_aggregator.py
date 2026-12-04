@@ -58,7 +58,7 @@ class TestGEEValidatorAndAggregator(unittest.TestCase):
                 [44.5000, 26.1000],
             ]
         ]
-        with self.assertRaises(InvalidPolygonError) as ctx:
+        with self.assertRaises(InvalidPolygonError):
             validate_romania_polygon(swapped)
 
     def test_polygon_outside_romania_raises_error(self):

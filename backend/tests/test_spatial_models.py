@@ -4,7 +4,7 @@ import uuid
 from datetime import date
 
 from geoalchemy2.elements import WKTElement
-from sqlalchemy import create_engine, inspect
+from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
 from app.db.session import Base

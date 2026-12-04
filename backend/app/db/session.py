@@ -24,7 +24,7 @@ def init_db() -> None:
     with engine.begin() as conn:
         conn.execute(text("CREATE EXTENSION IF NOT EXISTS postgis;"))
     # Import models so metadata registers all tables
-    from app.models import spatial
+    from app.models import spatial  # noqa: F401
     Base.metadata.create_all(bind=engine)
 
 def get_db() -> Generator[Session, None, None]:
