@@ -8,6 +8,9 @@ import { fetchLandRegistry } from "../../api/enterpriseApi.js";
 import { useLanguage } from "../../context/LanguageContext.jsx";
 import useSatelliteLayers, { HISTORICAL_LAYER_ID } from "../map/useSatelliteLayers.js";
 import { GeeSourceBadge, SatelliteLegendRow, SatelliteOverlays } from "../map/SatelliteLayers.jsx";
+import { MapFullscreenButton, MapFullscreenSync } from "../map/MapFullscreen.jsx";
+import useMapFullscreen from "../map/useMapFullscreen.js";
+import TimelineSlider from "../TimelineSlider.jsx";
 
 const OWNERSHIP_COLOR = {
   private: "#5b7fa6",
@@ -19,7 +22,7 @@ const OWNERSHIP_COLOR = {
 // Labels come from translations (enterprise.ownershipShort.<type>).
 const OWNERSHIP_TYPES = ["private", "state", "municipal", "unknown"];
 
-export default function EnterpriseMap({ sites, selectedSiteId, onSelectSite, activeYear }) {
+export default function EnterpriseMap({ sites, selectedSiteId, onSelectSite, activeYear, onChangeYear }) {
   const containerRef = useRef(null);
   const { language, t } = useLanguage();
   const ownershipLabel = (type) => t(`enterprise.ownershipShort.${type}`);
@@ -28,6 +31,7 @@ export default function EnterpriseMap({ sites, selectedSiteId, onSelectSite, act
   const [onlyAlerts, setOnlyAlerts] = useState(false);
   const [recenter, setRecenter] = useState(0);
   const [registries, setRegistries] = useState({});
+  const { isFullscreen, toggle: toggleFullscreen } = useMapFullscreen();
   // Enterprise: every satellite overlay, Historical Satellite (GEE) included, is unlocked.
   const [activeLayerIds, setActiveLayerIds] = useState([]);
   const { layers: satelliteData } = useSatelliteLayers(activeLayerIds, activeYear);
@@ -72,7 +76,8 @@ export default function EnterpriseMap({ sites, selectedSiteId, onSelectSite, act
   }
 
   return (
-    <div className="space-y-3">
+    <div className={isFullscreen ? "gg-map-wrap gg-map-wrap--fullscreen" : "space-y-3"}>
+      {isFullscreen && onChangeYear && <TimelineSlider activeYear={activeYear} onChangeYear={onChangeYear} />}
       <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border-subtle bg-surface-elevated px-3 py-2 text-xs text-text-secondary">
         <label className="flex items-center gap-1.5">
           {t("enterprise.map.colorBy")}
@@ -123,6 +128,7 @@ export default function EnterpriseMap({ sites, selectedSiteId, onSelectSite, act
           scrollWheelZoom={false}
         >
           <MapScrollGuard />
+          <MapFullscreenSync isFullscreen={isFullscreen} />
           <LayersControl key={language} position="topright">
             <LayersControl.BaseLayer checked name={t("enterprise.map.streetMap")}>
               <TileLayer
@@ -178,6 +184,8 @@ export default function EnterpriseMap({ sites, selectedSiteId, onSelectSite, act
         {activeLayerIds.includes(HISTORICAL_LAYER_ID) && (
           <GeeSourceBadge entry={satelliteData[HISTORICAL_LAYER_ID]} pendingYear={activeYear} />
         )}
+
+        <MapFullscreenButton isFullscreen={isFullscreen} onToggle={toggleFullscreen} />
 
         {legendIds.length > 0 && (
           <div className="map-legend">

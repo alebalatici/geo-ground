@@ -157,3 +157,29 @@ export async function createSite({ name, city, sectorType, ring }) {
     });
   }
 }
+
+// Parcel intelligence (area, county/locality, transit, EUR/RON valuation), cached per polygon + tier
+// so changing the timeline year or reselecting a parcel never repeats the request.
+const parcelInsightsCache = new Map();
+const PARCEL_INSIGHTS_TIMEOUT_MS = 40000;
+
+export function fetchParcelInsights({ ring, tier = "executive", cityHint = null }) {
+  if (!Array.isArray(ring) || ring.length < 4) return Promise.reject(new Error("Invalid parcel polygon"));
+  const key = `${tier}|${JSON.stringify(ring)}`;
+  if (!parcelInsightsCache.has(key)) {
+    const request = apiPost(
+      "/sites/insights",
+      {
+        geometry: { type: "Polygon", coordinates: [ring] },
+        tier,
+        city_hint: cityHint || null,
+      },
+      { timeoutMs: PARCEL_INSIGHTS_TIMEOUT_MS },
+    ).catch((err) => {
+      parcelInsightsCache.delete(key); // allow a retry later (e.g. backend started)
+      throw err;
+    });
+    parcelInsightsCache.set(key, request);
+  }
+  return parcelInsightsCache.get(key);
+}

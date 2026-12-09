@@ -1,8 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import StreamingResponse
 
-from app.api.v1.dependencies import get_site_service
+from app.api.v1.dependencies import get_parcel_insight_service, get_site_service
 from app.schemas.site import (
+    ParcelInsightRequest,
+    ParcelInsightResponse,
     SiteCreateRequest,
     SiteDetailResponse,
     SiteListItemResponse,
@@ -10,6 +12,7 @@ from app.schemas.site import (
     SpectralCorrelationResponse,
 )
 from app.services.intelligence_service import SiteNotFoundError
+from app.services.parcel_insight_service import ParcelInsightService
 from app.services.site_service import InvalidSitePolygonError, SiteService
 
 router = APIRouter(prefix="/sites", tags=["Sites & EO Telemetry"])
@@ -48,6 +51,29 @@ def create_site(
     """
     try:
         return service.create_and_analyze_site(payload)
+    except InvalidSitePolygonError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=str(exc),
+        ) from exc
+
+
+@router.post(
+    "/insights",
+    response_model=ParcelInsightResponse,
+    summary="Parcel area, county/locality, transit connectivity and EUR/RON land-value estimate",
+)
+def get_parcel_insights(
+    payload: ParcelInsightRequest,
+    service: ParcelInsightService = Depends(get_parcel_insight_service),
+) -> ParcelInsightResponse:
+    """
+    Describe any polygon: geodesic area, Nominatim county/locality, Overpass transit stops
+    (both cached, with offline fallbacks) and a deterministic 2000–2026 valuation.
+    Executive tier receives the latest 6 years; Enterprise the full series.
+    """
+    try:
+        return service.build_insights(payload)
     except InvalidSitePolygonError as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
@@ -169,4 +195,4 @@ def export_site_csv(
         iter([csv_content]),
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
-    )
+    )

@@ -123,7 +123,7 @@ const en = {
     description: 'Sign in to access your geospatial intelligence workspace.',
     previewNotice: 'Sign-in is unavailable in this preview.',
     upgradeNotice:
-      'Historical Satellite (GEE) imagery from 2000 to 2026 is part of the Enterprise plan. Sign in with an Enterprise account to unlock it.',
+      'Historical Satellite (GEE) imagery and land valuations from 2000 to 2026 are part of the Enterprise plan. Sign in with an Enterprise account to unlock them.',
     emailLabel: 'Email address',
     emailPlaceholder: 'name@company.com',
     passwordLabel: 'Password',
@@ -206,6 +206,10 @@ const en = {
     popupStatus: 'Status: {status}',
     scrollHint: 'Click the map to zoom with the scroll wheel',
     touchHint: 'Tap the map to move it · pinch to zoom',
+    fullscreenEnter: 'Expand',
+    fullscreenExit: 'Exit Fullscreen',
+    fullscreenEnterTitle: 'Expand the map to the whole screen (easier polygon drawing)',
+    fullscreenExitTitle: 'Exit fullscreen (Esc)',
   },
 
   filters: {
@@ -290,6 +294,24 @@ const en = {
         'Green means no change above the thresholds. Amber means vegetation dropped or radar rose enough ' +
         'to suggest clearing or construction; it is strongest when optical and radar agree.',
     },
+    connectivity: {
+      name: 'Connectivity index',
+      what:
+        'A 0–100 score for how well the parcel is linked to public transit: the distance to the nearest stop ' +
+        'and the number of bus, tram, metro and train stops within about 900 m.',
+      read:
+        'Above 65 means high connectivity, 35–65 moderate, below 35 car-dependent. ' +
+        'Good transit access usually raises land value and makes a site more attractive for housing, offices and retail.',
+    },
+    valuation: {
+      name: 'Land value estimate',
+      what:
+        'An indicative EUR and RON value built from the city or county benchmark price, ' +
+        'adjusted for parcel size, connectivity and a historical Romanian price index (2000–2026).',
+      read:
+        'Use it for quick comparison and screening, not as an appraisal. Large parcels have a lower price per m²; ' +
+        '2007–2008 marks the market peak, followed by the 2009–2013 correction.',
+    },
   },
 
   siteDetails: {
@@ -309,6 +331,44 @@ const en = {
     unconfirmed: 'Unconfirmed',
     monthsActive: ' · {count} months active',
     winterUncertain: ' · Uncertain (winter data)',
+    parcel: {
+      title: 'Location & area',
+      area: 'Parcel area',
+      county: 'County',
+      locality: 'City / Locality',
+      centroid: 'Centroid',
+      resolving: 'Resolving…',
+      approxLocation: 'Approximate location from local city bounds (address lookup unavailable).',
+    },
+    valuation: {
+      title: 'Estimated valuation ({year})',
+      pricePerM2: 'Price per m²',
+      total: 'Total parcel value',
+      loading: 'Estimating land value…',
+      unavailable: 'Valuation unavailable: the analysis service could not be reached.',
+      basis: {
+        city: 'Benchmark: {label} urban land',
+        county: 'Benchmark: {label} county, peri-urban land',
+        national: 'Benchmark: national average',
+      },
+      rate: '1 EUR = {rate} RON',
+      disclaimer:
+        'Algorithmic market estimate from city benchmarks, parcel size, transit access and a Romanian price index. Not an appraisal.',
+      lockedTitle: 'Historical valuation is an Enterprise feature',
+      lockedBody: 'Executive view includes estimates from {from} onwards. Upgrade to see the full 2000–2026 history.',
+      upgrade: 'Upgrade to Enterprise',
+    },
+    transit: {
+      title: 'Transit & connectivity',
+      loading: 'Checking nearby public transit…',
+      unavailable: 'Transit data unavailable.',
+      kinds: { bus: 'Bus', tram: 'Tram', metro: 'Metro', train: 'Train' },
+      nearest: 'Nearest stop',
+      noneInRadius: 'None within {radius} m',
+      radiusNote: 'OpenStreetMap stops within {radius} m of the parcel centre.',
+      estimated: 'Live transit data unavailable right now; score estimated from the area type.',
+      levels: { high: 'High connectivity', moderate: 'Moderate', car_dependent: 'Car-dependent' },
+    },
   },
 
   telemetry: {
@@ -752,7 +812,7 @@ const ro = {
     description: 'Autentifică-te pentru a accesa spațiul tău de lucru geospațial.',
     previewNotice: 'Autentificarea nu este disponibilă în această versiune preview.',
     upgradeNotice:
-      'Imaginile Satelit istoric (GEE) din 2000 până în 2026 fac parte din planul Enterprise. Autentifică-te cu un cont Enterprise pentru a le debloca.',
+      'Imaginile Satelit istoric (GEE) și estimările de preț din 2000 până în 2026 fac parte din planul Enterprise. Autentifică-te cu un cont Enterprise pentru a le debloca.',
     emailLabel: 'Adresă de email',
     emailPlaceholder: 'nume@companie.ro',
     passwordLabel: 'Parolă',
@@ -835,6 +895,10 @@ const ro = {
     popupStatus: 'Stare: {status}',
     scrollHint: 'Dă clic pe hartă ca să folosești rotița pentru zoom',
     touchHint: 'Atinge harta ca s-o muți · ciupește pentru zoom',
+    fullscreenEnter: 'Extinde',
+    fullscreenExit: 'Ieși din ecran complet',
+    fullscreenEnterTitle: 'Extinde harta pe tot ecranul (desenare mai ușoară a poligonului)',
+    fullscreenExitTitle: 'Ieși din ecran complet (Esc)',
   },
 
   filters: {
@@ -919,6 +983,24 @@ const ro = {
         'Verde înseamnă nicio schimbare peste praguri. Chihlimbar înseamnă că vegetația a scăzut sau radarul a crescut suficient ' +
         'cât să sugereze defrișare sau construcții; semnalul e cel mai puternic când opticul și radarul concordă.',
     },
+    connectivity: {
+      name: 'Indice de conectivitate',
+      what:
+        'Un scor 0–100 care măsoară cât de bine este legată parcela de transportul public: distanța până la cea mai apropiată stație ' +
+        'și numărul de stații de autobuz, tramvai, metrou și tren pe o rază de circa 900 m.',
+      read:
+        'Peste 65 înseamnă conectivitate ridicată, 35–65 moderată, sub 35 zonă dependentă de mașină. ' +
+        'Accesul bun la transport crește de obicei valoarea terenului și atractivitatea pentru locuințe, birouri și retail.',
+    },
+    valuation: {
+      name: 'Estimare preț teren',
+      what:
+        'O valoare orientativă în EUR și RON calculată din prețul de referință al orașului sau județului, ' +
+        'ajustată după suprafața parcelei, conectivitate și un indice istoric al prețurilor din România (2000–2026).',
+      read:
+        'Folosește-o pentru comparații și filtrare rapidă, nu ca evaluare. Parcelele mari au un preț pe m² mai mic; ' +
+        'anii 2007–2008 marchează vârful pieței, urmat de corecția din 2009–2013.',
+    },
   },
 
   siteDetails: {
@@ -938,6 +1020,44 @@ const ro = {
     unconfirmed: 'Neconfirmat',
     monthsActive: ' · activă de {count} luni',
     winterUncertain: ' · Incert (date de iarnă)',
+    parcel: {
+      title: 'Localizare și suprafață',
+      area: 'Suprafață teren',
+      county: 'Județ',
+      locality: 'Oraș / Localitate',
+      centroid: 'Centroid',
+      resolving: 'Se identifică…',
+      approxLocation: 'Localizare aproximativă din limitele locale ale orașelor (căutarea adresei nu este disponibilă).',
+    },
+    valuation: {
+      title: 'Estimare preț ({year})',
+      pricePerM2: 'Preț pe m²',
+      total: 'Valoare totală teren',
+      loading: 'Se estimează valoarea terenului…',
+      unavailable: 'Estimarea nu este disponibilă: serviciul de analiză nu a putut fi contactat.',
+      basis: {
+        city: 'Referință: teren urban {label}',
+        county: 'Referință: județul {label}, teren periurban',
+        national: 'Referință: medie națională',
+      },
+      rate: '1 EUR = {rate} RON',
+      disclaimer:
+        'Estimare algoritmică de piață din repere pe orașe, suprafața parcelei, accesul la transport și un indice de prețuri din România. Nu este o evaluare autorizată.',
+      lockedTitle: 'Istoricul de prețuri este o funcție Enterprise',
+      lockedBody: 'Vizualizarea Executive include estimări începând cu {from}. Treci la Enterprise pentru tot istoricul 2000–2026.',
+      upgrade: 'Upgrade la Enterprise',
+    },
+    transit: {
+      title: 'Transport și conectivitate',
+      loading: 'Se verifică transportul public din apropiere…',
+      unavailable: 'Datele de transport nu sunt disponibile.',
+      kinds: { bus: 'Autobuz', tram: 'Tramvai', metro: 'Metrou', train: 'Tren' },
+      nearest: 'Cea mai apropiată stație',
+      noneInRadius: 'Niciuna pe o rază de {radius} m',
+      radiusNote: 'Stații OpenStreetMap pe o rază de {radius} m de centrul parcelei.',
+      estimated: 'Datele de transport în timp real nu sunt disponibile acum; scorul este estimat după tipul zonei.',
+      levels: { high: 'Conectivitate ridicată', moderate: 'Moderată', car_dependent: 'Dependent de mașină' },
+    },
   },
 
   telemetry: {

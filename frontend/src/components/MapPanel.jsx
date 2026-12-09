@@ -16,6 +16,9 @@ import { ringToLatLngs } from "../utils/geo";
 import { useLanguage } from "../context/LanguageContext.jsx";
 import useSatelliteLayers, { HISTORICAL_LAYER_ID } from "./map/useSatelliteLayers.js";
 import { GeeSourceBadge, SatelliteLegendRow, SatelliteOverlays } from "./map/SatelliteLayers.jsx";
+import { MapFullscreenButton, MapFullscreenSync } from "./map/MapFullscreen.jsx";
+import useMapFullscreen from "./map/useMapFullscreen.js";
+import TimelineSlider from "./TimelineSlider.jsx";
 
 const DEFAULT_CENTER = [45.9432, 24.9668];
 const DEFAULT_ZOOM = 7;
@@ -100,6 +103,8 @@ export default function MapPanel({
   recenterSignal = 0,
   onRecenter,
   activeYear,
+  // Shown inside the map while it fills the screen, so the year stays adjustable.
+  onChangeYear,
   onSiteCreated,
   // "executive": Historical Satellite (GEE) is a locked teaser; "enterprise": fully usable.
   tier = "executive",
@@ -117,6 +122,7 @@ export default function MapPanel({
   const [drawing, setDrawing] = useState(false);
   const [drawPoints, setDrawPoints] = useState([]);
   const [formOpen, setFormOpen] = useState(false);
+  const { isFullscreen, toggle: toggleFullscreen } = useMapFullscreen();
 
   const startDrawing = () => {
     setDrawPoints([]);
@@ -163,7 +169,8 @@ export default function MapPanel({
   }, [parsedSites]);
 
   return (
-    <div className="gg-map-wrap">
+    <div className={`gg-map-wrap${isFullscreen ? " gg-map-wrap--fullscreen" : ""}`}>
+      {isFullscreen && onChangeYear && <TimelineSlider activeYear={activeYear} onChangeYear={onChangeYear} />}
       <div ref={containerRef} className="gg-map">
         <MapContainer
           center={DEFAULT_CENTER}
@@ -172,6 +179,7 @@ export default function MapPanel({
           scrollWheelZoom={false}
         >
           <MapScrollGuard />
+          <MapFullscreenSync isFullscreen={isFullscreen} />
           <MapController
             containerRef={containerRef}
             selectedPositions={selectedSite?.latLngs}
@@ -243,6 +251,8 @@ export default function MapPanel({
         {visibleLayerIds.includes(HISTORICAL_LAYER_ID) && (
           <GeeSourceBadge entry={satelliteData[HISTORICAL_LAYER_ID]} pendingYear={activeYear} />
         )}
+
+        <MapFullscreenButton isFullscreen={isFullscreen} onToggle={toggleFullscreen} />
 
         <div className="map-draw-bar">
           {!drawing && !formOpen && (

@@ -1,11 +1,214 @@
+import { useEffect, useMemo, useState } from "react";
 import { getZoning } from "../data/zoningData";
 import { useLanguage } from "../context/LanguageContext.jsx";
+import { LOCALES } from "../i18n/translations.js";
+import { fetchParcelInsights } from "../api/endpoints.js";
+import { formatParcelArea, ringAreaM2 } from "../utils/geo.js";
 import MetricTooltip from "./common/MetricTooltip.jsx";
 
-export default function SiteDetailsCard({ site, loading }) {
-  const { t } = useLanguage();
+// Executive view: valuations of the latest year and the 5 before it. Older years are Enterprise-only.
+const EXECUTIVE_FIRST_YEAR = 2021;
+const TRANSIT_KINDS = ["bus", "tram", "metro", "train"];
+const LEVEL_CHIP = { high: "gg-chip--green", moderate: "gg-chip--amber", car_dependent: "" };
+
+function LockIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8">
+      <rect x="5" y="11" width="14" height="9" rx="2" />
+      <path d="M8 11V8a4 4 0 0 1 8 0v3" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function money(value, currency, locale) {
+  if (typeof value !== "number" || !Number.isFinite(value)) return "—";
+  return new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency,
+    maximumFractionDigits: value < 100 ? 1 : 0,
+  }).format(value);
+}
+
+/** Loads parcel intelligence for the selected site; area falls back to a local computation. */
+function useParcelInsights(site, tier) {
+  const ring = site?.polygon;
+  const cityHint = site?.city || site?.region || null;
+  const key = Array.isArray(ring) && ring.length >= 4 ? `${tier}|${JSON.stringify(ring)}` : null;
+  const [result, setResult] = useState({ key: null, data: null, error: null });
+
+  useEffect(() => {
+    if (!key) return undefined;
+    let alive = true;
+    fetchParcelInsights({ ring, tier, cityHint })
+      .then((data) => alive && setResult({ key, data, error: null }))
+      .catch((error) => alive && setResult({ key, data: null, error }));
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` already encodes ring + tier
+  }, [key]);
+
+  const current = result.key === key ? result : null;
+  return {
+    loading: Boolean(key) && !current,
+    data: current?.data || null,
+    error: current?.error || null,
+  };
+}
+
+function LocationBox({ site, insights, t, locale }) {
+  const { data, loading } = insights;
+  const areaM2 = data?.area_m2 ?? ringAreaM2(site.polygon);
+  const area = formatParcelArea(areaM2, locale);
+  const pending = loading ? t("siteDetails.parcel.resolving") : "—";
+  const county = data?.location?.county || (data ? "—" : pending);
+  const locality = data?.location?.locality || (data ? "—" : pending);
+
+  return (
+    <div className="gg-card gg-card--inset gg-details__box">
+      <p className="gg-label">{t("siteDetails.parcel.title")}</p>
+      <div className="gg-rows">
+        <div className="gg-row">
+          <span>{t("siteDetails.parcel.area")}</span>
+          <span>{area.ha ? `${area.m2} · ${area.ha}` : area.m2}</span>
+        </div>
+        <div className="gg-row"><span>{t("siteDetails.parcel.county")}</span><span>{county}</span></div>
+        <div className="gg-row"><span>{t("siteDetails.parcel.locality")}</span><span>{locality}</span></div>
+        {data?.centroid && (
+          <div className="gg-row">
+            <span>{t("siteDetails.parcel.centroid")}</span>
+            <span className="gg-mono">{data.centroid.lat.toFixed(5)}, {data.centroid.lon.toFixed(5)}</span>
+          </div>
+        )}
+      </div>
+      {data?.location?.source === "local_bounds" && (
+        <p className="gg-muted gg-details__note">{t("siteDetails.parcel.approxLocation")}</p>
+      )}
+    </div>
+  );
+}
+
+function ValuationBox({ insights, activeYear, tier, onRequestUpgrade, t, locale }) {
+  const { data, loading, error } = insights;
+  const locked = tier !== "enterprise" && activeYear < EXECUTIVE_FIRST_YEAR;
+  const row = data?.valuation?.years?.find((item) => item.year === activeYear) || null;
+
+  let body;
+  if (locked) {
+    body = (
+      <div className="gg-lock" role="group" aria-label={t("siteDetails.valuation.lockedTitle")}>
+        <span className="gg-lock__icon"><LockIcon /></span>
+        <div className="gg-lock__text">
+          <p className="gg-lock__title">{t("siteDetails.valuation.lockedTitle")}</p>
+          <p className="gg-muted">{t("siteDetails.valuation.lockedBody", { from: EXECUTIVE_FIRST_YEAR })}</p>
+        </div>
+        <button type="button" className="gg-btn gg-btn--primary gg-lock__cta" onClick={() => onRequestUpgrade?.("upgrade")}>
+          {t("siteDetails.valuation.upgrade")}
+        </button>
+      </div>
+    );
+  } else if (loading) {
+    body = <p className="gg-muted">{t("siteDetails.valuation.loading")}</p>;
+  } else if (error || !row) {
+    body = <p className="gg-muted">{t("siteDetails.valuation.unavailable")}</p>;
+  } else {
+    body = (
+      <>
+        <div className="gg-valuation" role="table" aria-label={t("siteDetails.valuation.title", { year: activeYear })}>
+          <span role="columnheader" />
+          <span role="columnheader" className="gg-valuation__head">EUR</span>
+          <span role="columnheader" className="gg-valuation__head">RON</span>
+
+          <span role="rowheader" className="gg-valuation__label">{t("siteDetails.valuation.pricePerM2")}</span>
+          <span role="cell" className="gg-valuation__value">{money(row.price_eur_m2, "EUR", locale)}</span>
+          <span role="cell" className="gg-valuation__value">{money(row.price_ron_m2, "RON", locale)}</span>
+
+          <span role="rowheader" className="gg-valuation__label">{t("siteDetails.valuation.total")}</span>
+          <span role="cell" className="gg-valuation__value gg-valuation__value--strong">{money(row.total_eur, "EUR", locale)}</span>
+          <span role="cell" className="gg-valuation__value gg-valuation__value--strong">{money(row.total_ron, "RON", locale)}</span>
+        </div>
+        <p className="gg-muted gg-details__note">
+          {t(`siteDetails.valuation.basis.${data.valuation.basis}`, { label: data.valuation.benchmark_label })}
+          {" · "}
+          {t("siteDetails.valuation.rate", { rate: data.valuation.eur_to_ron })}
+        </p>
+      </>
+    );
+  }
+
+  return (
+    <div className="gg-card gg-card--inset gg-details__box">
+      <div className="gg-details__boxhead">
+        <MetricTooltip metric="valuation">
+          <span className="gg-label">{t("siteDetails.valuation.title", { year: activeYear })}</span>
+        </MetricTooltip>
+      </div>
+      {body}
+      <p className="gg-muted gg-details__note">{t("siteDetails.valuation.disclaimer")}</p>
+    </div>
+  );
+}
+
+function TransitBox({ insights, t, locale }) {
+  const { data, loading, error } = insights;
+  const transit = data?.transit;
+
+  return (
+    <div className="gg-card gg-card--inset gg-details__box">
+      <div className="gg-details__boxhead">
+        <MetricTooltip metric="connectivity">
+          <span className="gg-label">{t("siteDetails.transit.title")}</span>
+        </MetricTooltip>
+        {transit && (
+          <span className={`gg-chip ${LEVEL_CHIP[transit.level] ?? ""}`.trim()}>
+            <strong className="gg-score">{transit.score}</strong>/100 · {t(`siteDetails.transit.levels.${transit.level}`)}
+          </span>
+        )}
+      </div>
+
+      {loading && <p className="gg-muted">{t("siteDetails.transit.loading")}</p>}
+      {!loading && (error || !transit) && <p className="gg-muted">{t("siteDetails.transit.unavailable")}</p>}
+
+      {transit?.counts && (
+        <div className="gg-rows">
+          <div className="gg-transit">
+            {TRANSIT_KINDS.map((kind) => (
+              <div key={kind} className="gg-transit__cell">
+                <span className="gg-transit__count">{transit.counts[kind] ?? 0}</span>
+                <span className="gg-transit__kind">{t(`siteDetails.transit.kinds.${kind}`)}</span>
+              </div>
+            ))}
+          </div>
+          <div className="gg-row">
+            <span>{t("siteDetails.transit.nearest")}</span>
+            <span>
+              {transit.nearest_stop_m === null || transit.nearest_stop_m === undefined
+                ? t("siteDetails.transit.noneInRadius", { radius: transit.radius_m })
+                : `${transit.nearest_stop_m.toLocaleString(locale)} m · ${t(`siteDetails.transit.kinds.${transit.nearest_stop_kind}`)}`}
+            </span>
+          </div>
+        </div>
+      )}
+
+      {transit && (
+        <p className="gg-muted gg-details__note">
+          {transit.source === "estimate"
+            ? t("siteDetails.transit.estimated")
+            : t("siteDetails.transit.radiusNote", { radius: transit.radius_m })}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export default function SiteDetailsCard({ site, loading, activeYear = 2026, tier = "executive", onRequestUpgrade }) {
+  const { language, t } = useLanguage();
+  const locale = LOCALES[language] || "en-GB";
   const yesNo = (value) => t(value ? "common.yes" : "common.no");
   const zoning = getZoning(site);
+  const insights = useParcelInsights(site, tier);
+  const hasPolygon = useMemo(() => Array.isArray(site?.polygon) && site.polygon.length >= 4, [site]);
+
   return (
     <div className="gg-card">
       <div className="gg-card__head">
@@ -27,6 +230,21 @@ export default function SiteDetailsCard({ site, loading }) {
             <p className="gg-details__name">{site.name}</p>
             <p className="gg-muted">{site.city || site.region || "—"}</p>
           </div>
+
+          {hasPolygon && (
+            <div className="gg-details__grid">
+              <LocationBox site={site} insights={insights} t={t} locale={locale} />
+              <TransitBox insights={insights} t={t} locale={locale} />
+              <ValuationBox
+                insights={insights}
+                activeYear={activeYear}
+                tier={tier}
+                onRequestUpgrade={onRequestUpgrade}
+                t={t}
+                locale={locale}
+              />
+            </div>
+          )}
 
           {zoning && (
             <div className="gg-card gg-card--inset gg-details__box">

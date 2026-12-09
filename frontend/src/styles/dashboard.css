@@ -874,3 +874,29 @@
     animation: none;
   }
 }
+
+/* --- Site details: parcel intelligence ------------------------------------ */
+.gg-details__grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+.gg-details__boxhead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.gg-details__boxhead .gg-label { margin-bottom: 0; }
+.gg-mono { font-family: var(--font-family-mono); font-size: 0.75rem; }
+.gg-score { color: inherit; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.gg-valuation { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr); gap: 0; font-size: 0.8125rem; }
+.gg-valuation > * { padding: 8px 0; border-bottom: 1px solid var(--gg-line); }
+.gg-valuation > :nth-last-child(-n + 3) { border-bottom: 0; }
+.gg-valuation__head, .gg-valuation__value { padding-left: 12px; }
+.gg-valuation__head { color: var(--text-muted); font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.1em; text-align: right; }
+.gg-valuation__label { color: var(--text-muted); }
+.gg-valuation__value { color: var(--text-primary); font-weight: 500; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.gg-valuation__value--strong { color: var(--accent-primary); font-weight: 600; }
+
+.gg-lock { display: grid; grid-template-columns: auto 1fr; gap: 10px 12px; align-items: start; padding: 12px 14px; border: 1px dashed color-mix(in srgb, var(--accent-primary) 45%, var(--gg-line)); border-radius: var(--gg-radius-sm); background: color-mix(in srgb, var(--accent-primary) 6%, transparent); }
+.gg-lock__icon { display: grid; width: 30px; height: 30px; place-items: center; border: 1px solid color-mix(in srgb, var(--accent-primary) 40%, transparent); border-radius: 9px; color: var(--accent-primary); }
+.gg-lock__title { color: var(--text-primary); font-size: 0.8125rem; font-weight: 600; }
+.gg-lock__cta { grid-column: 1 / -1; justify-self: start; }
+
+.gg-transit { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 6px 0 10px; border-bottom: 1px solid var(--gg-line); }
+.gg-transit__cell { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border: 1px solid var(--gg-line); border-radius: var(--gg-radius-sm); }
+.gg-transit__count { color: var(--text-primary); font-size: 1rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.gg-transit__kind { color: var(--text-muted); font-size: 0.6875rem; letter-spacing: 0.04em; }

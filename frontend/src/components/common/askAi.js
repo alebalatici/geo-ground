@@ -6,7 +6,7 @@
 export const ASK_AI_EVENT = "geoground:ask-ai";
 
 /** Metric ids that MetricTooltip knows how to explain (keys of `metrics` in translations.js). */
-export const METRIC_IDS = ["historical", "ndvi", "sar", "sarVv", "sarVh", "lst", "signal"];
+export const METRIC_IDS = ["historical", "ndvi", "sar", "sarVv", "sarVh", "lst", "signal", "connectivity", "valuation"];
 
 export function requestAskAi(prompt) {
   if (!prompt) return;

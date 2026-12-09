@@ -548,3 +548,60 @@
     padding: 8px 6px;
   }
 }
+
+/* --------------------------------------------------------------------------
+   Fullscreen map mode: the whole map block fills the viewport (not the browser
+   Fullscreen API), so the timeline, layer panel, draw tool, legends and
+   tooltips keep working. Above the header, below dialogs (sign-in = 1000).
+   -------------------------------------------------------------------------- */
+.gg-map__fullscreen {
+  position: absolute;
+  top: 84px;
+  left: 10px;
+  z-index: 1000;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+}
+
+.gg-map:has(.leaflet-touch) .gg-map__fullscreen {
+  top: 92px;
+}
+
+.gg-map-wrap--fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 950;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  background: var(--bg-canvas);
+  animation: gg-map-fs-in 0.16s ease both;
+}
+
+.gg-map-wrap--fullscreen > * {
+  flex: none;
+  margin: 0 !important;
+}
+
+.gg-map-wrap--fullscreen > .gg-map {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+}
+
+body.gg-map-fullscreen-open {
+  overflow: hidden;
+}
+
+@keyframes gg-map-fs-in {
+  from { transform: scale(0.99); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gg-map-wrap--fullscreen { animation: none; }
+}

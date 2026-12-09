@@ -156,3 +156,68 @@ class MapLayerTileResponse(BaseModel):
     resolution_m: int | None = Field(None, description="Ground size of one pixel in metres (10 or 30).")
     tile_url: str = Field(..., description="Leaflet tile template with {z}/{x}/{y}.")
     legend: MapLayerLegend
+
+
+class ParcelInsightRequest(BaseModel):
+    """
+    A parcel polygon to describe: area, administrative location, transit access and land value.
+    Works for any polygon, saved or not.
+    """
+    geometry: GeoJSONPolygon
+    tier: Literal["executive", "enterprise"] = Field(
+        default="executive",
+        description="Executive returns the latest 6 valuation years; Enterprise the full 2000–2026 series.",
+    )
+    city_hint: str | None = Field(default=None, max_length=80)
+
+
+class ParcelCentroid(BaseModel):
+    lat: float
+    lon: float
+
+
+class ParcelLocation(BaseModel):
+    county: str | None = None
+    locality: str | None = None
+    source: Literal["nominatim", "local_bounds", "unknown"]
+
+
+class ParcelTransit(BaseModel):
+    source: Literal["overpass", "estimate"]
+    radius_m: int
+    counts: dict[str, int] | None = Field(None, description="Stops by kind: bus, tram, metro, train.")
+    nearest_stop_m: int | None = None
+    nearest_stop_kind: str | None = None
+    nearest_stop_name: str | None = None
+    score: int = Field(..., ge=0, le=100)
+    level: Literal["high", "moderate", "car_dependent"]
+
+
+class ParcelValuationYear(BaseModel):
+    year: int
+    index: float
+    price_eur_m2: float
+    price_ron_m2: float
+    total_eur: float
+    total_ron: float
+
+
+class ParcelValuation(BaseModel):
+    basis: Literal["city", "county", "national"]
+    benchmark_label: str
+    benchmark_eur_m2: float
+    size_factor: float
+    connectivity_factor: float
+    eur_to_ron: float
+    latest_year: int
+    unlocked_from_year: int = Field(..., description="First year included in `years` for this tier.")
+    years: list[ParcelValuationYear]
+
+
+class ParcelInsightResponse(BaseModel):
+    area_m2: float
+    area_hectares: float
+    centroid: ParcelCentroid
+    location: ParcelLocation
+    transit: ParcelTransit
+    valuation: ParcelValuation

@@ -42,7 +42,13 @@ function DashboardPage() {
   const insights = (
     <div className="gg-insights">
       <ExecutiveBriefCard siteId={selectedSite?.id} />
-      <SiteDetailsCard site={selectedSite} loading={loadingSites} />
+      <SiteDetailsCard
+        site={selectedSite}
+        loading={loadingSites}
+        activeYear={activeYear}
+        tier={viewMode}
+        onRequestUpgrade={onSignIn}
+      />
       <SiteTimelinePanel
         siteId={selectedSite?.id}
         activeYear={activeYear}
@@ -81,6 +87,7 @@ function DashboardPage() {
               <MapPanel
                 sites={filteredSites}
                 activeYear={activeYear}
+                onChangeYear={setActiveYear}
                 selectedSiteId={selectedSiteId}
                 onSelectSite={setSelectedSiteId}
                 recenterSignal={recenterSignal}

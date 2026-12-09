@@ -18,6 +18,7 @@ const TABS = ["overview", "map", "charts", "land", "authorities", "team", "expor
 export default function EnterpriseAnalyticsPanel({
   site,
   activeYear,
+  onChangeYear,
   sites = [],
   selectedSiteId,
   onSelectSite,
@@ -76,6 +77,7 @@ export default function EnterpriseAnalyticsPanel({
         onSelectSite={onSelectSite}
         recenterSignal={recenterSignal}
         onRecenter={onRecenter}
+        onChangeYear={onChangeYear}
         tier="enterprise"
       />
       {insights}
@@ -150,7 +152,13 @@ export default function EnterpriseAnalyticsPanel({
       )}
 
       {tab === "map" && (
-        <EnterpriseMap sites={mapSites} selectedSiteId={site.id} onSelectSite={onSelectSite} activeYear={activeYear} />
+        <EnterpriseMap
+          sites={mapSites}
+          selectedSiteId={site.id}
+          onSelectSite={onSelectSite}
+          activeYear={activeYear}
+          onChangeYear={onChangeYear}
+        />
       )}
       {tab === "charts" && <ChartsTab site={site} activeYear={activeYear} />}
       {tab === "land" && (
