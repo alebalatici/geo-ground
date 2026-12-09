@@ -7,6 +7,7 @@ import EnterpriseAnalyticsPanel from "./components/enterprise/EnterpriseAnalytic
 import SiteFilterPanel from "./components/filters/SiteFilterPanel";
 import MapPanel from "./components/MapPanel";
 import SiteDetailsCard from "./components/SiteDetailsCard";
+import SiteTimelinePanel from "./components/SiteTimelinePanel";
 import TimelineSlider from "./components/TimelineSlider";
 import TopNavbar from "./features/header/TopNavbar.jsx";
 import HeroSection from "./features/hero/HeroSection.jsx";
@@ -38,11 +39,15 @@ function DashboardPage() {
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const filteredSites = useMemo(() => filterSites(sites, filters), [sites, filters]);
 
-  // Same brief + details row under the map in both views.
   const insights = (
     <div className="gg-insights">
       <ExecutiveBriefCard siteId={selectedSite?.id} />
       <SiteDetailsCard site={selectedSite} loading={loadingSites} />
+      <SiteTimelinePanel
+        siteId={selectedSite?.id}
+        activeYear={activeYear}
+        onChangeYear={setActiveYear}
+      />
     </div>
   );
 
@@ -93,6 +98,7 @@ function DashboardPage() {
               recenterSignal={recenterSignal}
               onRecenter={() => setRecenterSignal((previous) => previous + 1)}
               activeYear={activeYear}
+              onChangeYear={setActiveYear}
               insights={insights}
             />
           )}
