@@ -316,6 +316,7 @@ class SiteService:
                 "observation_date",
                 "year",
                 "sensor",
+                "sensor_source",
                 "ndvi",
                 "sar_vv_db",
                 "sar_vh_db",
@@ -333,6 +334,7 @@ class SiteService:
                     pt.observation_date.isoformat(),
                     pt.year,
                     self._csv_safe_text(pt.sensor),
+                    self._sensor_source(pt.sensor),
                     pt.ndvi if pt.ndvi is not None else "",
                     pt.sar_vv_db if pt.sar_vv_db is not None else "",
                     pt.sar_vh_db if pt.sar_vh_db is not None else "",
@@ -445,6 +447,18 @@ class SiteService:
             if value is not None:
                 return value
         return None
+
+    @staticmethod
+    def _sensor_source(sensor: Any) -> str:
+        """Earth Engine dataset attribution for one telemetry row (CSV `sensor_source` column)."""
+        name = str(sensor or "").upper().replace("_", "-")
+        if "SENTINEL-1" in name:
+            return "Sentinel-1 COPERNICUS/S1_GRD (10 m C-band SAR)"
+        if "SENTINEL-2" in name:
+            return "Sentinel-2 COPERNICUS/S2_SR_HARMONIZED (10 m optical)"
+        if "LANDSAT" in name:
+            return "Landsat 7/8/9 LANDSAT/C02/T1_L2 (30 m optical + thermal)"
+        return ""
 
     @staticmethod
     def _csv_safe_text(value: Any) -> str:
