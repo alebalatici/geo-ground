@@ -84,10 +84,10 @@ class GeminiClient:
         return [turn for turn in (history or []) if (turn.content or "").strip()]
 
     def generate_executive_summary(
-        self, telemetry: TelemetryContextPayload
+        self, telemetry: TelemetryContextPayload, language: str = "en"
     ) -> LLMGenerationResult:
-        """Generate an executive intelligence brief from site telemetry."""
-        user_prompt = build_executive_prompt(telemetry)
+        """Generate an executive intelligence brief from site telemetry, in "en" or "ro"."""
+        user_prompt = build_executive_prompt(telemetry, language=language)
         text, provider_label = self._generate(
             system_prompt=SYSTEM_PROMPT_EXECUTIVE,
             user_prompt=user_prompt,
@@ -97,7 +97,7 @@ class GeminiClient:
             return LLMGenerationResult(text=text, provider=provider_label)
 
         return LLMGenerationResult(
-            text=self._deterministic_executive_fallback(telemetry),
+            text=self._deterministic_executive_fallback(telemetry, language),
             provider="deterministic_fallback",
         )
 
@@ -107,12 +107,17 @@ class GeminiClient:
         user_message: str,
         history: Sequence[ChatTurn] | None = None,
         active_year: int | None = None,
+        language: str = "en",
     ) -> LLMGenerationResult:
-        """Answer a contextual question about the active site."""
+        """
+        Answer a contextual question about the active site.
+        `language` is the already-resolved reply language ("en" or "ro").
+        """
         user_prompt = build_assistant_prompt(
             telemetry=telemetry,
             user_message=user_message,
             active_year=active_year,
+            language=language,
         )
         text, provider_label = self._generate(
             system_prompt=SYSTEM_PROMPT_ASSISTANT,
@@ -123,7 +128,7 @@ class GeminiClient:
             return LLMGenerationResult(text=text, provider=provider_label)
 
         return LLMGenerationResult(
-            text=self._deterministic_chat_fallback(telemetry),
+            text=self._deterministic_chat_fallback(telemetry, language),
             provider="deterministic_fallback",
         )
 
@@ -226,7 +231,9 @@ class GeminiClient:
         return None, None
 
     @staticmethod
-    def _deterministic_executive_fallback(telemetry: TelemetryContextPayload) -> str:
+    def _deterministic_executive_fallback(
+        telemetry: TelemetryContextPayload, language: str = "en"
+    ) -> str:
         ndvi_str = telemetry.ndvi_change_text()
         vv_str = (
             f"{telemetry.sar_vv_delta_db:+.2f} dB"
@@ -235,6 +242,15 @@ class GeminiClient:
         )
         conf_pct = f"{telemetry.confidence_score * 100:.0f}%"
 
+        if language == "ro":
+            return (
+                f"Terenul {telemetry.site_name} ({telemetry.city}) are în prezent statusul "
+                f"{telemetry.signal_type} (severitate {telemetry.severity}, încredere {conf_pct}). "
+                f"Datele din satelit arată o variație a vegetației NDVI de {ndvi_str} și o "
+                f"variație radar Sentinel-1 SAR VV de {vv_str}.\n\n"
+                "Pasul recomandat: continuați monitorizarea automată și verificați schimbările "
+                "observate pe teren cu Certificatul de Urbanism de la primăria locală."
+            )
         return (
             f"Site {telemetry.site_name} ({telemetry.city}) currently registers a "
             f"{telemetry.signal_type} status ({telemetry.severity} severity, {conf_pct} confidence). "
@@ -245,13 +261,23 @@ class GeminiClient:
         )
 
     @staticmethod
-    def _deterministic_chat_fallback(telemetry: TelemetryContextPayload) -> str:
+    def _deterministic_chat_fallback(
+        telemetry: TelemetryContextPayload, language: str = "en"
+    ) -> str:
         ndvi_str = telemetry.ndvi_change_text()
         vv_str = (
             f"{telemetry.sar_vv_delta_db:+.2f} dB"
             if telemetry.sar_vv_delta_db is not None
             else "N/A"
         )
+        if language == "ro":
+            return (
+                f"Conform datelor din satelit pentru {telemetry.site_name} ({telemetry.city}): "
+                f"clasificarea curentă este {telemetry.signal_type} ({telemetry.severity}), "
+                f"cu variație NDVI {ndvi_str} și variație SAR VV {vv_str} "
+                f"(încredere {telemetry.confidence_score * 100:.0f}%). "
+                "Asistentul AI este momentan indisponibil, așa că afișăm valorile măsurate."
+            )
         return (
             f"Based on recorded satellite telemetry for {telemetry.site_name} ({telemetry.city}): "
             f"current classification is {telemetry.signal_type} ({telemetry.severity}), "

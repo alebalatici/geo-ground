@@ -1,22 +1,24 @@
 import { useCallback, useEffect, useId, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { HEADER_CONTENT } from '../../config/appContent.js';
+import { useLanguage } from '../../context/LanguageContext.jsx';
 import { scrollToSection } from '../../utils/scrollHelpers.js';
+import LanguageSwitcher from './LanguageSwitcher.jsx';
 import ThemeToggleButton from './ThemeToggleButton.jsx';
 import './navbar.css';
 
 const VIEW_OPTIONS = [
-  { value: 'executive', label: HEADER_CONTENT.viewSwitcher.executiveLabel },
-  { value: 'enterprise', label: HEADER_CONTENT.viewSwitcher.enterpriseLabel },
+  { value: 'executive', labelKey: 'header.viewSwitcher.executiveLabel' },
+  { value: 'enterprise', labelKey: 'header.viewSwitcher.enterpriseLabel' },
 ];
 
 // Shown only while the built-in demo dataset is displayed. With live data (or while
 // connecting) nothing is rendered, so the production interface stays clean.
 function DataBadge({ dataSource, isLoading }) {
+  const { t } = useLanguage();
   if (isLoading || dataSource === 'api') return null;
   return (
-    <span className="data-badge" title={HEADER_CONTENT.dataSourceBadge.demoTooltip} role="status">
-      {HEADER_CONTENT.dataSourceBadge.demo}
+    <span className="data-badge" title={t('header.dataSourceBadge.demoTooltip')} role="status">
+      {t('header.dataSourceBadge.demo')}
     </span>
   );
 }
@@ -43,7 +45,8 @@ function MenuIcon({ open }) {
  * window grows past the mobile breakpoint.
  */
 function MobileMenu({ open, onClose, menuId, isLanding, onSignIn }) {
-  const labels = HEADER_CONTENT.mobileMenu;
+  const { t } = useLanguage();
+  const labels = t('header.mobileMenu');
 
   useEffect(() => {
     if (!open) return undefined;
@@ -86,12 +89,12 @@ function MobileMenu({ open, onClose, menuId, isLanding, onSignIn }) {
   return (
     <>
       <div className="mobile-menu__backdrop" onClick={onClose} aria-hidden="true" />
-      <nav id={menuId} className="mobile-menu" aria-label={HEADER_CONTENT.navAriaLabel}>
+      <nav id={menuId} className="mobile-menu" aria-label={t('header.navAriaLabel')}>
         {!isLanding && <Link className="mobile-menu__link" to="/" onClick={onClose}>{labels.homeLabel}</Link>}
         {sectionLink('plans', labels.plansLabel)}
         {sectionLink('mission', labels.missionLabel)}
         <button className="mobile-menu__sign-in" type="button" onClick={() => { onClose(); onSignIn?.(); }}>
-          Sign In
+          {t('header.signIn')}
         </button>
       </nav>
     </>
@@ -110,16 +113,17 @@ export default function TopNavbar({
   onSignIn,
 }) {
   const location = useLocation();
+  const { t } = useLanguage();
   const isLanding = variant === 'landing';
   const [menuOpen, setMenuOpen] = useState(false);
   const closeMenu = useCallback(() => setMenuOpen(false), []);
   const menuId = useId();
   const selectedSite = sites.find((site) => String(site.id) === String(selectedSiteId));
   const selectorLabel = isLoading
-    ? 'Loading monitored sites…'
+    ? t('header.siteSelector.loading')
     : sites.length === 0
-      ? dataSource === 'mock' ? 'Demo sites unavailable' : 'No monitored sites'
-      : 'Select a site';
+      ? t(dataSource === 'mock' ? 'header.siteSelector.demoUnavailable' : 'header.siteSelector.empty')
+      : t('header.siteSelector.placeholder');
 
   function handleSectionLink(event, targetId) {
     if (isLanding && location.pathname === '/') {
@@ -135,33 +139,34 @@ export default function TopNavbar({
     <header className={`top-navbar${isLanding ? ' top-navbar--landing' : ''}${menuOpen ? ' top-navbar--menu-open' : ''}`}>
       <div className="top-navbar__inner">
         <div className="top-navbar__left">
-          <Link to="/" className="top-navbar__brand" aria-label="GeoGround home">
+          <Link to="/" className="top-navbar__brand" aria-label={t('header.homeAriaLabel')}>
             <span className="top-navbar__brand-mark" aria-hidden="true" />GeoGround
           </Link>
           {!isLanding && <DataBadge dataSource={dataSource} isLoading={isLoading} />}
         </div>
         {isLanding ? (
-          <nav className="top-navbar__links top-navbar__links--landing" aria-label="Landing page navigation">
-            <a className="top-navbar__link" href="#plans" onClick={(event) => handleSectionLink(event, 'plans')}>Plans</a>
-            <a className="top-navbar__link" href="#mission" onClick={(event) => handleSectionLink(event, 'mission')}>Our Mission</a>
+          <nav className="top-navbar__links top-navbar__links--landing" aria-label={t('header.landingNavAriaLabel')}>
+            <a className="top-navbar__link" href="#plans" onClick={(event) => handleSectionLink(event, 'plans')}>{t('header.plansLink')}</a>
+            <a className="top-navbar__link" href="#mission" onClick={(event) => handleSectionLink(event, 'mission')}>{t('header.missionLink')}</a>
           </nav>
         ) : (
           <div className="top-navbar__center">
-            <div className="view-switcher" role="group" aria-label={HEADER_CONTENT.viewSwitcher.ariaLabel}>
-              {VIEW_OPTIONS.map((option) => <button key={option.value} type="button" className={`view-switcher__button${viewMode === option.value ? ' view-switcher__button--active' : ''}`} aria-pressed={viewMode === option.value} onClick={() => onViewModeChange?.(option.value)}>{option.label}</button>)}
+            <div className="view-switcher" role="group" aria-label={t('header.viewSwitcher.ariaLabel')}>
+              {VIEW_OPTIONS.map((option) => <button key={option.value} type="button" className={`view-switcher__button${viewMode === option.value ? ' view-switcher__button--active' : ''}`} aria-pressed={viewMode === option.value} onClick={() => onViewModeChange?.(option.value)}>{t(option.labelKey)}</button>)}
             </div>
-            <label className="site-selector"><span className="visually-hidden">Monitored site</span><select aria-label="Select monitored site" value={selectedSite ? String(selectedSite.id) : ''} onChange={(event) => { const site = sites.find((item) => String(item.id) === event.target.value); if (site) onSelectSite?.(site.id); }} disabled={isLoading || sites.length === 0}><option value="" disabled>{selectorLabel}</option>{sites.map((site) => <option key={site.id} value={String(site.id)}>{site.name}</option>)}</select><span className="site-selector__chevron" aria-hidden="true">⌄</span></label>
+            <label className="site-selector"><span className="visually-hidden">{t('header.siteSelector.hiddenLabel')}</span><select aria-label={t('header.siteSelector.ariaLabel')} value={selectedSite ? String(selectedSite.id) : ''} onChange={(event) => { const site = sites.find((item) => String(item.id) === event.target.value); if (site) onSelectSite?.(site.id); }} disabled={isLoading || sites.length === 0}><option value="" disabled>{selectorLabel}</option>{sites.map((site) => <option key={site.id} value={String(site.id)}>{site.name}</option>)}</select><span className="site-selector__chevron" aria-hidden="true">⌄</span></label>
           </div>
         )}
         <div className="top-navbar__right">
+          <LanguageSwitcher />
           <ThemeToggleButton />
-          <button className="navbar-sign-in" type="button" onClick={onSignIn}>Sign In</button>
+          <button className="navbar-sign-in" type="button" onClick={onSignIn}>{t('header.signIn')}</button>
           <button
             className="navbar-menu-button"
             type="button"
             aria-expanded={menuOpen}
             aria-controls={menuId}
-            aria-label={menuOpen ? HEADER_CONTENT.mobileMenu.closeLabel : HEADER_CONTENT.mobileMenu.openLabel}
+            aria-label={t(menuOpen ? 'header.mobileMenu.closeLabel' : 'header.mobileMenu.openLabel')}
             onClick={() => setMenuOpen((open) => !open)}
           >
             <MenuIcon open={menuOpen} />

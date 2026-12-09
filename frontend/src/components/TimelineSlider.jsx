@@ -1,8 +1,11 @@
+import { useLanguage } from "../context/LanguageContext.jsx";
+
 export default function TimelineSlider({ activeYear, onChangeYear }) {
+  const { t } = useLanguage();
   return (
     <div className="gg-card gg-timeline">
       <div className="gg-timeline__head">
-        <span className="gg-label">Timeline</span>
+        <span className="gg-label">{t("timeline.label")}</span>
         <span className="gg-chip">{activeYear}</span>
       </div>
       <div className="gg-timeline__track">
@@ -13,7 +16,7 @@ export default function TimelineSlider({ activeYear, onChangeYear }) {
           max={2026}
           value={activeYear}
           onChange={(e) => onChangeYear(Number(e.target.value))}
-          aria-label="Focus year"
+          aria-label={t("timeline.ariaLabel")}
         />
         <span className="gg-timeline__year">2026</span>
       </div>

@@ -1,14 +1,17 @@
+import { useLanguage } from "../../context/LanguageContext.jsx";
+
+// Labels come from translations: enterprise.land.ownership.<key> / permitStatus.<key>.
 const OWNERSHIP_STYLE = {
-  private: { label: "Private", cls: "" },
-  state: { label: "State-owned", cls: "gg-chip--red" },
-  municipal: { label: "Municipal / local council", cls: "gg-chip--amber" },
-  unknown: { label: "Unverified", cls: "" },
+  private: { key: "private", cls: "" },
+  state: { key: "state", cls: "gg-chip--red" },
+  municipal: { key: "municipal", cls: "gg-chip--amber" },
+  unknown: { key: "unknown", cls: "" },
 };
 
 const PERMIT_STYLE = {
-  likely: { label: "Permit likely obtainable", cls: "gg-chip--green" },
-  conditional: { label: "Conditional – extra approvals needed", cls: "gg-chip--amber" },
-  unlikely: { label: "Permit unlikely in current state", cls: "gg-chip--red" },
+  likely: { key: "likely", cls: "gg-chip--green" },
+  conditional: { key: "conditional", cls: "gg-chip--amber" },
+  unlikely: { key: "unlikely", cls: "gg-chip--red" },
 };
 
 function Row({ label, value }) {
@@ -21,11 +24,12 @@ function Row({ label, value }) {
 }
 
 export default function LandPermitTab({ registry, loading, onContactAuthority }) {
+  const { t } = useLanguage();
   if (loading) {
-    return <p className="p-2 text-xs text-text-muted">Loading land registry data...</p>;
+    return <p className="p-2 text-xs text-text-muted">{t("enterprise.land.loading")}</p>;
   }
   if (!registry) {
-    return <p className="p-2 text-xs text-text-muted">No land registry data available.</p>;
+    return <p className="p-2 text-xs text-text-muted">{t("enterprise.land.empty")}</p>;
   }
 
   const own = OWNERSHIP_STYLE[registry.ownership?.type] || OWNERSHIP_STYLE.unknown;
@@ -39,30 +43,30 @@ export default function LandPermitTab({ registry, loading, onContactAuthority })
         <div className="rounded-lg border border-border-subtle bg-surface-elevated p-4">
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-              Ownership
+              {t("enterprise.land.ownershipTitle")}
             </h3>
             <span className={`gg-chip ${own.cls}`}>
-              {own.label}
+              {t(`enterprise.land.ownership.${own.key}`)}
             </span>
           </div>
           <div className="mt-3 space-y-2 text-xs">
-            <Row label="Holder" value={registry.ownership?.holder} />
-            <Row label="Cadastral no." value={registry.cadastral_number} />
-            <Row label="Land book" value={registry.land_book} />
-            <Row label="Land use" value={registry.land_use} />
+            <Row label={t("enterprise.land.holder")} value={registry.ownership?.holder} />
+            <Row label={t("enterprise.land.cadastral")} value={registry.cadastral_number} />
+            <Row label={t("enterprise.land.landBook")} value={registry.land_book} />
+            <Row label={t("enterprise.land.landUse")} value={registry.land_use} />
           </div>
         </div>
 
         <div className="rounded-lg border border-border-subtle bg-surface-elevated p-4">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-            Zoning
+            {t("enterprise.land.zoningTitle")}
           </h3>
           <div className="mt-3 space-y-2 text-xs">
-            <Row label="Plan" value={z.plan} />
-            <Row label="Buildable" value={z.buildable ? "Yes" : "No"} />
-            <Row label="POT (max footprint)" value={z.pot != null ? `${z.pot}%` : null} />
-            <Row label="CUT (max density)" value={z.cut} />
-            <Row label="Max height" value={z.max_height} />
+            <Row label={t("enterprise.land.plan")} value={z.plan} />
+            <Row label={t("enterprise.land.buildable")} value={t(z.buildable ? "common.yes" : "common.no")} />
+            <Row label={t("enterprise.land.pot")} value={z.pot != null ? `${z.pot}%` : null} />
+            <Row label={t("enterprise.land.cut")} value={z.cut} />
+            <Row label={t("enterprise.land.maxHeight")} value={z.max_height} />
           </div>
           {registry.restrictions?.length > 0 && (
             <ul className="mt-3 space-y-1 text-[11px]">
@@ -83,10 +87,10 @@ export default function LandPermitTab({ registry, loading, onContactAuthority })
         <div className="rounded-lg border border-border-subtle bg-surface-elevated p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-              Building Permit Feasibility
+              {t("enterprise.land.permitTitle")}
             </h3>
             <span className={`gg-chip ${permitStyle.cls}`}>
-              {permitStyle.label} • {permit.score}%
+              {t(`enterprise.land.permitStatus.${permitStyle.key}`)} • {permit.score}%
             </span>
           </div>
           <ul className="mt-3 space-y-1.5 text-xs">
@@ -100,7 +104,7 @@ export default function LandPermitTab({ registry, loading, onContactAuthority })
             ))}
           </ul>
           <p className="mt-3 text-[11px] text-text-muted">
-            Estimated timeline: {permit.estimated_months} months
+            {t("enterprise.land.estimatedTimeline", { months: permit.estimated_months })}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button
@@ -108,21 +112,21 @@ export default function LandPermitTab({ registry, loading, onContactAuthority })
               onClick={() => onContactAuthority("primaria")}
               className="rounded-lg border border-accent-amber bg-surface-elevated px-3 py-1.5 text-xs font-bold text-accent-amber transition hover:bg-accent-amber hover:text-slate-950"
             >
-              Ask City Hall
+              {t("enterprise.land.askCityHall")}
             </button>
             <button
               type="button"
               onClick={() => onContactAuthority("ocpi")}
               className="rounded-lg border border-border-subtle bg-surface-base px-3 py-1.5 text-xs font-medium text-text-secondary transition hover:text-text-primary"
             >
-              Request land book extract
+              {t("enterprise.land.requestExtract")}
             </button>
           </div>
         </div>
       )}
 
       <p className="text-[11px] italic text-text-muted">
-        {registry.disclaimer} Source: {registry.provider_used}.
+        {registry.disclaimer} {t("enterprise.land.source", { provider: registry.provider_used })}
       </p>
     </div>
   );

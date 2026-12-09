@@ -1,14 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { sendSiteChatMessage } from "../../api/intelligenceApi.js";
 import { formatAiProvider } from "../../utils/aiProvider.js";
-
-const QUICK_PROMPTS = [
-  "Summarize physical ground changes on this parcel.",
-  "How do optical NDVI and SAR radar signals correlate here?",
-  "Compare current activity against the 2000–2015 baseline.",
-];
+import { useLanguage } from "../../context/LanguageContext.jsx";
 
 export default function SiteAssistantSidebar({ activeSite, activeYear = null }) {
+  const { language, t } = useLanguage();
+  const quickPrompts = t("assistant.quickPrompts");
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [isSending, setIsSending] = useState(false);
@@ -35,11 +32,11 @@ export default function SiteAssistantSidebar({ activeSite, activeYear = null }) 
       setMessages([]);
       return;
     }
-    const location = activeSite.city || activeSite.region || "Romania";
     setMessages([
       {
         role: "assistant",
-        content: `Connected to ${activeSite.name} (${location}). How can I help you?`,
+        kind: "welcome",
+        content: "",
         metrics: null,
       },
     ]);
@@ -71,6 +68,7 @@ export default function SiteAssistantSidebar({ activeSite, activeYear = null }) 
         message: trimmed,
         activeYear,
         history: apiHistory,
+        language,
       });
 
       setMessages((prev) => [
@@ -87,7 +85,7 @@ export default function SiteAssistantSidebar({ activeSite, activeYear = null }) 
         ...prev,
         {
           role: "assistant",
-          content: `Telemetry query error: ${error.message}. Make sure the FastAPI backend is running on port 8000.`,
+          content: t("assistant.error", { error: error.message }),
           isError: true,
         },
       ]);
@@ -111,36 +109,36 @@ export default function SiteAssistantSidebar({ activeSite, activeYear = null }) 
       onClick={() => setSheetOpen(true)}
     >
       <span className="gg-dot" aria-hidden="true" />
-      Ask analyst
+      {t("assistant.fab")}
     </button>
     {sheetOpen && <div className="gg-assistant-backdrop" onClick={() => setSheetOpen(false)} aria-hidden="true" />}
     <aside
       id="gg-site-assistant"
       className={`gg-card gg-assistant${sheetOpen ? " gg-assistant--open" : ""}`}
-      aria-label="Site analyst"
+      aria-label={t("assistant.ariaLabel")}
     >
       <div className="gg-assistant__head">
         <div className="gg-card__head gg-assistant__title">
-          <h2 className="gg-card__title">Site analyst</h2>
-          {activeYear && <span className="gg-chip">Focus {activeYear}</span>}
+          <h2 className="gg-card__title">{t("assistant.title")}</h2>
+          {activeYear && <span className="gg-chip">{t("assistant.focus", { year: activeYear })}</span>}
           <button
             type="button"
             className="gg-assistant__close"
             onClick={() => setSheetOpen(false)}
-            aria-label="Close site analyst"
+            aria-label={t("assistant.closeAriaLabel")}
           >
             ×
           </button>
         </div>
         <p className="gg-muted gg-truncate">
-          {activeSite ? activeSite.name : "No parcel selected"}
+          {activeSite ? activeSite.name : t("assistant.noParcel")}
         </p>
       </div>
 
       <div className="gg-assistant__body" ref={bodyRef}>
         {!activeSite ? (
           <p className="gg-muted gg-center">
-            Select a parcel from the map or portfolio list to ask questions about it.
+            {t("assistant.selectHint")}
           </p>
         ) : (
           messages.map((msg, idx) => (
@@ -150,7 +148,14 @@ export default function SiteAssistantSidebar({ activeSite, activeYear = null }) 
                   msg.role === "user" ? "gg-bubble--user" : msg.isError ? "gg-bubble--error" : ""
                 }`}
               >
-                <p className="gg-pre">{msg.content}</p>
+                <p className="gg-pre">
+                  {msg.kind === "welcome"
+                    ? t("assistant.connected", {
+                        name: activeSite.name,
+                        location: activeSite.city || activeSite.region || t("assistant.defaultLocation"),
+                      })
+                    : msg.content}
+                </p>
 
                 {msg.metrics && (
                   <div className="gg-msg__metrics">
@@ -168,14 +173,14 @@ export default function SiteAssistantSidebar({ activeSite, activeYear = null }) 
                     )}
                     {msg.metrics.confidence_score != null && (
                       <span className="gg-chip">
-                        Conf {(Number(msg.metrics.confidence_score) * 100).toFixed(0)}%
+                        {t("assistant.confidenceShort")} {(Number(msg.metrics.confidence_score) * 100).toFixed(0)}%
                       </span>
                     )}
                   </div>
                 )}
               </div>
               {msg.provider && (
-                <span className="gg-provider gg-msg__provider">{formatAiProvider(msg.provider)}</span>
+                <span className="gg-provider gg-msg__provider">{formatAiProvider(msg.provider, t("provider"))}</span>
               )}
             </div>
           ))
@@ -184,7 +189,7 @@ export default function SiteAssistantSidebar({ activeSite, activeYear = null }) 
         {isSending && (
           <p className="gg-muted gg-typing">
             <span className="gg-dot gg-dot--amber gg-typing__dot" />
-            Analysing…
+            {t("assistant.analysing")}
           </p>
         )}
       </div>
@@ -192,8 +197,8 @@ export default function SiteAssistantSidebar({ activeSite, activeYear = null }) 
       <div className="gg-assistant__foot">
         {activeSite && messages.length <= 2 && (
           <div className="gg-suggestions">
-            <p className="gg-label">Suggested</p>
-            {QUICK_PROMPTS.map((prompt, idx) => (
+            <p className="gg-label">{t("assistant.suggested")}</p>
+            {quickPrompts.map((prompt, idx) => (
               <button key={idx} type="button" disabled={isSending} onClick={() => handleSend(prompt)} className="gg-suggest">
                 {prompt}
               </button>
@@ -207,10 +212,10 @@ export default function SiteAssistantSidebar({ activeSite, activeYear = null }) 
             value={input}
             onChange={(e) => setInput(e.target.value)}
             disabled={!activeSite || isSending}
-            placeholder={activeSite ? "Ask about NDVI, SAR radar, or history…" : "Select a site first…"}
+            placeholder={t(activeSite ? "assistant.placeholder" : "assistant.placeholderNoSite")}
           />
           <button type="submit" className="gg-btn gg-btn--primary" disabled={!activeSite || !input.trim() || isSending}>
-            Ask
+            {t("assistant.ask")}
           </button>
         </form>
       </div>

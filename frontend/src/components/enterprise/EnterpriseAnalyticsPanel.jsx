@@ -8,16 +8,10 @@ import AuthorityChannelTab from "./AuthorityChannelTab.jsx";
 import TeamTab from "./TeamTab.jsx";
 import ExportTab from "./ExportTab.jsx";
 import MapPanel from "../MapPanel";
+import { useLanguage } from "../../context/LanguageContext.jsx";
 
-const TABS = [
-  { id: "overview", label: "Overview" },
-  { id: "map", label: "Map" },
-  { id: "charts", label: "Charts" },
-  { id: "land", label: "Land & Permit" },
-  { id: "authorities", label: "Authorities" },
-  { id: "team", label: "Team" },
-  { id: "export", label: "Export" },
-];
+// Tab labels come from translations (enterprise.tabs.<id>).
+const TABS = ["overview", "map", "charts", "land", "authorities", "team", "export"];
 
 // Props noi (opționale): `sites` și `onSelectSite` pentru harta cu toate parcelele.
 export default function EnterpriseAnalyticsPanel({
@@ -30,6 +24,7 @@ export default function EnterpriseAnalyticsPanel({
   onRecenter,
   insights = null,
 }) {
+  const { t } = useLanguage();
   const [tab, setTab] = useState("overview");
   const [presetAuthority, setPresetAuthority] = useState(null);
   const [reg, setReg] = useState({ siteId: null, data: null });
@@ -54,9 +49,9 @@ export default function EnterpriseAnalyticsPanel({
   if (!site) {
     return (
       <div className="gg-card gg-empty">
-        <p className="gg-card__title">Enterprise analytics</p>
+        <p className="gg-card__title">{t("enterprise.title")}</p>
         <p className="gg-muted">
-          Select a monitored parcel to view telemetry, land ownership, permit feasibility and reports.
+          {t("enterprise.emptyDescription")}
         </p>
       </div>
     );
@@ -84,25 +79,25 @@ export default function EnterpriseAnalyticsPanel({
       {insights}
       <div className="gg-card gg-enterprise-head">
         <div>
-          <p className="gg-label">Enterprise analytics</p>
+          <p className="gg-label">{t("enterprise.title")}</p>
           <h2 className="gg-enterprise-head__title">{site.name}</h2>
           <p className="gg-muted">
-            Focus year {activeYear} · {site.region || "Romania"}
+            {t("enterprise.focusLine", { year: activeYear, region: site.region || t("enterprise.defaultRegion") })}
           </p>
         </div>
       </div>
 
       <div role="tablist" className="gg-tabs">
-        {TABS.map((t) => (
+        {TABS.map((id) => (
           <button
-            key={t.id}
+            key={id}
             type="button"
             role="tab"
-            aria-selected={tab === t.id}
-            onClick={() => setTab(t.id)}
+            aria-selected={tab === id}
+            onClick={() => setTab(id)}
             className="gg-tab"
           >
-            {t.label}
+            {t(`enterprise.tabs.${id}`)}
           </button>
         ))}
       </div>
@@ -110,31 +105,31 @@ export default function EnterpriseAnalyticsPanel({
       {tab === "overview" && (
         <div className="gg-grid-2">
           <div className="gg-card">
-            <h3 className="gg-card__title">Telemetry summary</h3>
+            <h3 className="gg-card__title">{t("enterprise.overview.telemetrySummary")}</h3>
             <div className="gg-rows">
-              <div className="gg-row"><span>Total surface area</span><span>{formatAreaM2(site.area_m2)}</span></div>
+              <div className="gg-row"><span>{t("enterprise.overview.totalArea")}</span><span>{formatAreaM2(site.area_m2)}</span></div>
               <div className="gg-row">
-                <span>Signal status</span>
+                <span>{t("enterprise.overview.signalStatus")}</span>
                 <span className={`gg-chip ${site.status === "amber" ? "gg-chip--amber" : "gg-chip--green"}`}>
                   {site.status?.toUpperCase() || "STABLE"}
                 </span>
               </div>
-              <div className="gg-row"><span>Ownership</span><span>{registryLoading ? "…" : registry?.ownership?.type || "unknown"}</span></div>
-              <div className="gg-row"><span>Permit feasibility</span><span>{registryLoading ? "…" : registry?.permit?.status || "n/a"}</span></div>
-              <div className="gg-row"><span>CRS reference</span><span>EPSG:4326 (WGS 84)</span></div>
-              <div className="gg-row"><span>Boundary vertices</span><span>{polygonLatLngs.length} points</span></div>
+              <div className="gg-row"><span>{t("enterprise.overview.ownership")}</span><span>{registryLoading ? "…" : registry?.ownership?.type ? t(`enterprise.ownershipShort.${registry.ownership.type}`) : t("common.unknown")}</span></div>
+              <div className="gg-row"><span>{t("enterprise.overview.permit")}</span><span>{registryLoading ? "…" : registry?.permit?.status ? t(`enterprise.permitShort.${registry.permit.status}`) : t("common.notAvailable")}</span></div>
+              <div className="gg-row"><span>{t("enterprise.overview.crs")}</span><span>EPSG:4326 (WGS 84)</span></div>
+              <div className="gg-row"><span>{t("enterprise.overview.vertices")}</span><span>{t("enterprise.overview.verticesValue", { count: polygonLatLngs.length })}</span></div>
             </div>
           </div>
 
           <div className="gg-card">
-            <h3 className="gg-card__title">Boundary coordinates</h3>
+            <h3 className="gg-card__title">{t("enterprise.overview.boundary")}</h3>
             <div className="gg-table-scroll">
               <table className="gg-table">
                 <thead>
                   <tr>
-                    <th>Vertex</th>
-                    <th>Longitude</th>
-                    <th>Latitude</th>
+                    <th>{t("enterprise.overview.vertex")}</th>
+                    <th>{t("enterprise.overview.longitude")}</th>
+                    <th>{t("enterprise.overview.latitude")}</th>
                   </tr>
                 </thead>
                 <tbody>

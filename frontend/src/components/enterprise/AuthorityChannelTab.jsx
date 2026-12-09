@@ -1,8 +1,11 @@
 import { useEffect, useState } from "react";
 import { AUTHORITIES } from "../../api/enterpriseMock.js";
 import { fetchAuthorityThread, sendAuthorityMessage } from "../../api/enterpriseApi.js";
+import { useLanguage } from "../../context/LanguageContext.jsx";
+import { LOCALES } from "../../i18n/translations.js";
 
 export default function AuthorityChannelTab({ site, presetAuthority, onPresetUsed }) {
+  const { language, t } = useLanguage();
   const [authorityId, setAuthorityId] = useState(presetAuthority || AUTHORITIES[0].id);
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
@@ -32,7 +35,11 @@ export default function AuthorityChannelTab({ site, presetAuthority, onPresetUse
   function applyTemplate(text) {
     setSubject(text);
     setBody(
-      `Regarding parcel "${site.name}" (${site.region || "Romania"}).\n\nWe kindly request: ${text}.\n\nBest regards,`
+      t("enterprise.authorities.template", {
+        name: site.name,
+        region: site.region || t("enterprise.defaultRegion"),
+        request: text,
+      })
     );
   }
 
@@ -62,11 +69,11 @@ export default function AuthorityChannelTab({ site, presetAuthority, onPresetUse
         className="space-y-3 rounded-lg border border-border-subtle bg-surface-elevated p-4"
       >
         <h3 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-          New request
+          {t("enterprise.authorities.newRequest")}
         </h3>
 
         <label className="block text-xs text-text-muted">
-          Authority
+          {t("enterprise.authorities.authority")}
           <select
             value={authorityId}
             onChange={(e) => setAuthorityId(e.target.value)}
@@ -96,14 +103,14 @@ export default function AuthorityChannelTab({ site, presetAuthority, onPresetUse
         <input
           value={subject}
           onChange={(e) => setSubject(e.target.value)}
-          placeholder="Subject"
+          placeholder={t("enterprise.authorities.subject")}
           className="w-full rounded border border-border-subtle bg-surface-base px-3 py-2 text-xs text-text-primary placeholder:text-text-muted focus:border-accent-amber focus:outline-none"
         />
         <textarea
           value={body}
           onChange={(e) => setBody(e.target.value)}
           rows={6}
-          placeholder="Message"
+          placeholder={t("enterprise.authorities.message")}
           className="w-full rounded border border-border-subtle bg-surface-base px-3 py-2 text-xs text-text-primary placeholder:text-text-muted focus:border-accent-amber focus:outline-none"
         />
         <button
@@ -111,19 +118,19 @@ export default function AuthorityChannelTab({ site, presetAuthority, onPresetUse
           disabled={sending || !subject.trim() || !body.trim()}
           className="rounded-lg border border-accent-amber bg-surface-elevated px-4 py-2 text-xs font-bold text-accent-amber transition hover:bg-accent-amber hover:text-slate-950 disabled:opacity-50"
         >
-          {sending ? "Sending..." : "Send request"}
+          {t(sending ? "enterprise.authorities.sending" : "enterprise.authorities.send")}
         </button>
       </form>
 
       <div className="rounded-lg border border-border-subtle bg-surface-elevated p-4">
         <h3 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-          Conversation history
+          {t("enterprise.authorities.history")}
         </h3>
         <div className="mt-3 max-h-[380px] space-y-2 overflow-y-auto">
           {loading ? (
-            <p className="text-xs text-text-muted">Loading...</p>
+            <p className="text-xs text-text-muted">{t("enterprise.authorities.loading")}</p>
           ) : thread.items.length === 0 ? (
-            <p className="text-xs text-text-muted">No requests sent for this parcel yet.</p>
+            <p className="text-xs text-text-muted">{t("enterprise.authorities.empty")}</p>
           ) : (
             thread.items.map((m) => (
               <div
@@ -133,12 +140,12 @@ export default function AuthorityChannelTab({ site, presetAuthority, onPresetUse
                 <div className="flex items-center justify-between gap-2">
                   <p className="font-semibold text-text-primary">{m.subject}</p>
                   <span className="gg-chip gg-chip--amber">
-                    {m.status || "sent"}
+                    {m.status === "sent" || !m.status ? t("enterprise.authorities.sent") : m.status}
                   </span>
                 </div>
                 <p className="mt-0.5 text-[11px] text-text-muted">
-                  To: {m.authority_name || m.authority_id} •{" "}
-                  {m.created_at ? new Date(m.created_at).toLocaleString() : ""}
+                  {t("enterprise.authorities.to", { name: m.authority_name || m.authority_id })} •{" "}
+                  {m.created_at ? new Date(m.created_at).toLocaleString(LOCALES[language]) : ""}
                 </p>
                 <p className="mt-2 whitespace-pre-line text-text-secondary">{m.body}</p>
               </div>

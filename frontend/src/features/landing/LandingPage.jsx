@@ -1,35 +1,16 @@
 import { Link } from 'react-router-dom';
 import { useEffect } from 'react';
-import { LANDING_CONTENT } from '../../config/appContent.js';
+import { useLanguage } from '../../context/LanguageContext.jsx';
 import TextReveal from '../../components/motion/TextReveal.jsx';
 import useInView from '../../hooks/useInView.js';
 import HeroSection from '../hero/HeroSection.jsx';
 import TopNavbar from '../header/TopNavbar.jsx';
 import './landing.css';
 
-const ENTERPRISE_PRICE = import.meta.env.VITE_ENTERPRISE_PRICE || '€49';
-
-const plans = [
-  {
-    name: 'Executive',
-    audience: 'For investors, agents, and decision-makers tracking property opportunities.',
-    price: 'Free',
-    summary: 'Monitor sites, review satellite signals, and get a concise AI brief.',
-    available: ['Interactive satellite map', 'Site monitoring and available alerts', 'Year selector and historical context', 'AI executive brief and site assistant'],
-    action: 'Explore Executive',
-    to: '/executive',
-  },
-  {
-    name: 'Enterprise',
-    audience: 'For GIS specialists, analysts, and real estate teams working at scale.',
-    price: ENTERPRISE_PRICE,
-    cadence: '/ month',
-    summary: 'An early look at advanced geospatial intelligence for professional teams.',
-    planned: ['Advanced satellite telemetry and analytics', 'NDVI and SAR analysis workflows', 'Detailed change detection and monitoring', 'Advanced AI intelligence features'],
-    action: 'Explore Enterprise Demo',
-    to: '/enterprise',
-    featured: true,
-  },
+// Texts (name, price, features…) live in i18n/translations.js under landing.plans.
+const PLANS = [
+  { id: 'executive', to: '/executive' },
+  { id: 'enterprise', to: '/enterprise', featured: true },
 ];
 
 function PlanIcon({ enterprise }) {
@@ -41,30 +22,33 @@ function PlanIcon({ enterprise }) {
 }
 
 function PlanCard({ plan }) {
+  const { t } = useLanguage();
+  const copy = t(`landing.plans.${plan.id}`);
   return <article className={`plan-card${plan.featured ? ' plan-card--featured' : ''}`}>
-    <div className="plan-card__top"><div className="plan-card__identity"><span className="plan-card__icon"><PlanIcon enterprise={plan.featured} /></span><div><p className="plan-card__eyebrow">{plan.featured ? 'Early preview' : 'For confident decisions'}</p><h3>{plan.name}</h3></div></div>{plan.featured && <span className="plan-card__badge">PREVIEW</span>}</div>
-    <p className="plan-card__audience">{plan.audience}</p>
-    <p className="plan-card__price"><strong>{plan.price}</strong>{plan.cadence && <span>{plan.cadence}</span>}</p>
-    {plan.featured && <p className="plan-card__note">Indicative pricing · capabilities in development</p>}
-    <p className="plan-card__summary">{plan.summary}</p>
-    <h4>{plan.featured ? 'Planned for Enterprise' : 'Included'}</h4>
-    <ul>{(plan.available || plan.planned).map((item) => <li key={item}><span aria-hidden="true">{plan.featured ? '○' : '✓'}</span>{item}</li>)}</ul>
-    <Link className={`plan-card__action${plan.featured ? ' plan-card__action--secondary' : ''}`} to={plan.to}>{plan.action}<span aria-hidden="true">→</span></Link>
+    <div className="plan-card__top"><div className="plan-card__identity"><span className="plan-card__icon"><PlanIcon enterprise={plan.featured} /></span><div><p className="plan-card__eyebrow">{t(plan.featured ? 'landing.eyebrowFeatured' : 'landing.eyebrowDefault')}</p><h3>{copy.name}</h3></div></div>{plan.featured && <span className="plan-card__badge">{t('landing.previewBadge')}</span>}</div>
+    <p className="plan-card__audience">{copy.audience}</p>
+    <p className="plan-card__price"><strong>{copy.price}</strong>{copy.cadence && <span>{copy.cadence}</span>}</p>
+    {plan.featured && <p className="plan-card__note">{t('landing.featuredNote')}</p>}
+    <p className="plan-card__summary">{copy.summary}</p>
+    <h4>{t(plan.featured ? 'landing.plannedTitle' : 'landing.includedTitle')}</h4>
+    <ul>{copy.items.map((item) => <li key={item}><span aria-hidden="true">{plan.featured ? '○' : '✓'}</span>{item}</li>)}</ul>
+    <Link className={`plan-card__action${plan.featured ? ' plan-card__action--secondary' : ''}`} to={plan.to}>{copy.action}<span aria-hidden="true">→</span></Link>
   </article>;
 }
 
 function SectionHeading({ content, titleId, centered = false }) {
   return (
     <>
-      <TextReveal as="p" mode="chars" className="landing-kicker" text={content.kicker} />
-      <TextReveal as="h2" id={titleId} text={content.title} delay={centered ? 220 : 260} />
-      <TextReveal as="p" className="landing-section__text" text={content.description} delay={420} step={14} />
+      <TextReveal key={`k-${content.kicker}`} as="p" mode="chars" className="landing-kicker" text={content.kicker} />
+      <TextReveal key={`t-${content.title}`} as="h2" id={titleId} text={content.title} delay={centered ? 220 : 260} />
+      <TextReveal key={`d-${content.description}`} as="p" className="landing-section__text" text={content.description} delay={420} step={14} />
     </>
   );
 }
 
 export default function LandingPage({ onSignIn }) {
-  const { plansSection, missionSection, footerTagline } = LANDING_CONTENT;
+  const { t } = useLanguage();
+  const { plansSection, missionSection, footerTagline } = t('landing');
   const [planGridRef, planGridVisible] = useInView({ threshold: 0.15 });
 
   useEffect(() => {
@@ -73,18 +57,18 @@ export default function LandingPage({ onSignIn }) {
     target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, []);
 
-  return <div className="landing-page"><TopNavbar variant="landing" onSignIn={onSignIn} /><HeroSection primaryLabel="Explore Plans" primaryTargetId="plans" />
+  return <div className="landing-page"><TopNavbar variant="landing" onSignIn={onSignIn} /><HeroSection primaryLabel={t('hero.explorePlans')} primaryTargetId="plans" />
     <main>
       <section id="plans" className="landing-plans" aria-labelledby="plans-title">
         <div id="platform" className="landing-section-heading"><SectionHeading content={plansSection} titleId="plans-title" centered /></div>
-        <div ref={planGridRef} className={`plan-grid${planGridVisible ? ' plan-grid--visible' : ''}`}>{plans.map((plan) => <PlanCard key={plan.name} plan={plan} />)}</div>
+        <div ref={planGridRef} className={`plan-grid${planGridVisible ? ' plan-grid--visible' : ''}`}>{PLANS.map((plan) => <PlanCard key={plan.id} plan={plan} />)}</div>
       </section>
       <section id="mission" className="landing-mission" aria-labelledby="mission-title">
         <div>
-          <TextReveal as="p" mode="chars" className="landing-kicker" text={missionSection.kicker} />
-          <TextReveal as="h2" id="mission-title" text={missionSection.title} delay={260} />
+          <TextReveal key={`k-${missionSection.kicker}`} as="p" mode="chars" className="landing-kicker" text={missionSection.kicker} />
+          <TextReveal key={`t-${missionSection.title}`} as="h2" id="mission-title" text={missionSection.title} delay={260} />
         </div>
-        <TextReveal as="p" className="landing-mission__text" text={missionSection.description} delay={480} step={14} />
+        <TextReveal key={`d-${missionSection.description}`} as="p" className="landing-mission__text" text={missionSection.description} delay={480} step={14} />
       </section>
     </main>
     <footer className="landing-footer"><Link className="landing-brand" to="/"><span className="landing-brand__mark" aria-hidden="true" />GeoGround</Link><span>{footerTagline}</span></footer>

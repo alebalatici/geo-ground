@@ -23,6 +23,7 @@ STRICT RULES:
 4. Format: 2 short, punchy paragraphs (max 110 words total).
    - Paragraph 1: What is actually happening on the ground right now.
    - Paragraph 2: What this means for a buyer/investor and the practical next step.
+5. LANGUAGE: Write the whole brief in the language named on the RESPONSE LANGUAGE line. Keep the acronyms NDVI, SAR, VV, VH and LST and the units dB, °C and % unchanged, and copy every number exactly from the telemetry.
 """
 
 SYSTEM_PROMPT_ASSISTANT = """You are the GeoGround Real Estate & Land Advisor embedded in a property intelligence platform for Romania.
@@ -38,10 +39,31 @@ STRICT RULES:
      * Homebuyers: highlight peace/lack of nearby construction, greenery (NDVI), and summer heat levels (LST °C).
      * Agents & Investors: highlight whether the area is actively expanding ahead of public permits or still quiet/untapped.
 4. CONCISE & SCANNABLE: Keep answers short (max 140 words unless a full breakdown is requested). Use clean bullet points only when comparing multiple metrics.
-5. LANGUAGE: Always reply in the exact same language the user used (e.g., natural, conversational Romanian when asked in Romanian).
+5. LANGUAGE: Reply in the language named on the RESPONSE LANGUAGE line of the prompt. It is decided per message (the language of the user's latest message, otherwise the app's selected language), so switch immediately when it changes, even if earlier turns were in another language. Keep the acronyms NDVI, SAR, VV, VH, LST and the units dB, °C and % unchanged, and copy every number exactly from the telemetry.
 6. OFF-TOPIC: If asked about something unrelated to land, real estate, or this site, politely steer back in 1 sentence.
 7. LEGAL DISCLAIMER (KEEP IT BRIEF): When discussing buying or investing, mention in one short, natural sentence that satellite checks should be paired with checking the Urbanism Certificate (Certificat de Urbanism / PUZ) at the local city hall.
 """
+
+LANGUAGE_NAMES: dict[str, str] = {"en": "English", "ro": "Romanian"}
+
+LANGUAGE_STYLE_NOTES: dict[str, str] = {
+    "en": "Use clear, natural English.",
+    "ro": (
+        "Use natural, conversational Romanian with correct diacritics (ă, â, î, ș, ț) and "
+        "Romanian real-estate terms (teren, parcelă, construcții, Certificat de Urbanism, PUZ). "
+        "Romanian decimal commas are fine (e.g. +1,52 dB, 24,5 °C)."
+    ),
+}
+
+
+def build_language_directive(language: str = "en") -> str:
+    """
+    One line that pins the response language for the model.
+    Unknown codes fall back to English.
+    """
+    code = language if language in LANGUAGE_NAMES else "en"
+    return f"RESPONSE LANGUAGE: {LANGUAGE_NAMES[code]}. {LANGUAGE_STYLE_NOTES[code]}"
+
 
 def format_telemetry_context(
     telemetry: TelemetryContextPayload,
@@ -88,13 +110,16 @@ def format_telemetry_context(
     return "\n".join(lines)
 
 
-def build_executive_prompt(telemetry: TelemetryContextPayload) -> str:
+def build_executive_prompt(
+    telemetry: TelemetryContextPayload, language: str = "en"
+) -> str:
     """
     Build an executive-summary prompt from telemetry context for a parcel.
     The returned prompt combines the formatted telemetry context with an instruction
     requesting an institutional executive interpretation of the supplied
     multi-sensor signals.
     :param telemetry: Telemetry context payload used to construct the prompt.
+    :param language: Language of the brief ("en" or "ro").
     :return: Prompt text containing the formatted telemetry context and executive
         summary instruction.
     """
@@ -102,7 +127,8 @@ def build_executive_prompt(telemetry: TelemetryContextPayload) -> str:
     return (
         f"{context_block}\n\n"
         "Generate an institutional executive summary interpreting these multi-sensor signals "
-        "for this parcel."
+        "for this parcel.\n"
+        f"{build_language_directive(language)}"
     )
 
 
@@ -110,6 +136,7 @@ def build_assistant_prompt(
     telemetry: TelemetryContextPayload,
     user_message: str,
     active_year: int | None = None,
+    language: str = "en",
 ) -> str:
     """
     Build a prompt for an assistant response by combining formatted telemetry
@@ -121,6 +148,8 @@ def build_assistant_prompt(
         generated prompt.
     :param active_year: Optional year used to scope or format the telemetry
         context.
+    :param language: Language the answer must be written in ("en" or "ro"), already
+        resolved from the user's latest message and the UI language.
     :return: Prompt string containing telemetry context, the user question, and
         response guidance.
     """
@@ -128,5 +157,6 @@ def build_assistant_prompt(
     return (
         f"{context_block}\n\n"
         f"User Question: {user_message}\n"
-        "Provide a clear, data-grounded response."
+        "Provide a clear, data-grounded response.\n"
+        f"{build_language_directive(language)}"
     )

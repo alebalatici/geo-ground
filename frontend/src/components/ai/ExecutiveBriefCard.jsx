@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import { fetchExecutiveSummary } from "../../api/intelligenceApi.js";
 import { formatAiProvider } from "../../utils/aiProvider.js";
+import { useLanguage } from "../../context/LanguageContext.jsx";
 
 export default function ExecutiveBriefCard({ siteId }) {
-    // result of the last finished request: which site it was for, plus the summary or the error
-    const [result, setResult] = useState({ siteId: null, brief: null, error: null });
-    // still loading while the finished result belongs to another site (or to none yet)
-    const loading = result.siteId !== siteId;
+    const { language, t } = useLanguage();
+    // result of the last finished request: which site + language it was for, plus the summary or the error
+    const [result, setResult] = useState({ siteId: null, language: null, brief: null, error: null });
+    // still loading while the finished result belongs to another site/language (or to none yet)
+    const loading = result.siteId !== siteId || result.language !== language;
     const brief = loading ? null : result.brief;
     const error = loading ? null : result.error;
 
@@ -18,26 +20,26 @@ export default function ExecutiveBriefCard({ siteId }) {
         // flag for assurance: prevents updating state after unmount or after the site changed
         let isMounted = true;
 
-        // fetch the AI summary from the backend
-        fetchExecutiveSummary(siteId)
+        // fetch the AI summary from the backend, in the active UI language
+        fetchExecutiveSummary(siteId, language)
             .then((data) => {
-                if (isMounted) setResult({ siteId, brief: data, error: null });
+                if (isMounted) setResult({ siteId, language, brief: data, error: null });
             })
             .catch((err) => {
-                if (isMounted) setResult({ siteId, brief: null, error: err.message });
+                if (isMounted) setResult({ siteId, language, brief: null, error: err.message });
             });
 
         // cleanup function: when the component is unmounted, set the flag to false
         return () => {
             isMounted = false;
         };
-    }, [siteId]);
+    }, [siteId, language]);
 
     // if no site is selected, show a message
     if (!siteId) {
         return (
             <div className="gg-card gg-muted">
-                Select a monitored parcel on the map to generate an executive intelligence brief.
+                {t("brief.noSite")}
             </div>
         );
     }
@@ -49,12 +51,12 @@ export default function ExecutiveBriefCard({ siteId }) {
             <div className="gg-card__head">
                 <div className="gg-brief__title">
                     <span className={`gg-dot${isAmber ? ' gg-dot--amber' : ''}`} />
-                    <h3 className="gg-card__title">AI executive brief</h3>
+                    <h3 className="gg-card__title">{t("brief.title")}</h3>
                 </div>
                 {brief && (
                     <div className="gg-brief__meta">
                         <span className={`gg-chip ${isAmber ? 'gg-chip--amber' : 'gg-chip--green'}`}>{brief.signal_type}</span>
-                        <span className="gg-provider">{formatAiProvider(brief.provider_used)}</span>
+                        <span className="gg-provider">{formatAiProvider(brief.provider_used, t("provider"))}</span>
                     </div>
                 )}
             </div>
@@ -67,7 +69,7 @@ export default function ExecutiveBriefCard({ siteId }) {
                 </div>
             )}
 
-            {error && <div className="gg-notice">Failed to synthesize executive summary: {error}</div>}
+            {error && <div className="gg-notice">{t("brief.error", { error })}</div>}
 
             {!loading && !error && brief && (
                 <>

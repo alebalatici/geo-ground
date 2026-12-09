@@ -1,8 +1,6 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useMap } from "react-leaflet";
-
-const HINT_TEXT = "Click the map to zoom with the scroll wheel";
-const TOUCH_HINT_TEXT = "Tap the map to move it · pinch to zoom";
+import { useLanguage } from "../../context/LanguageContext.jsx";
 const HINT_MS = 1400;
 // Phones and tablets, where the main pointer is a finger.
 const TOUCH_QUERY = "(pointer: coarse)";
@@ -20,13 +18,28 @@ const TOUCH_QUERY = "(pointer: coarse)";
  */
 export default function MapScrollGuard() {
   const map = useMap();
+  const { t } = useLanguage();
+  const hintText = t("map.scrollHint");
+  const touchHintText = t("map.touchHint");
+  // The hint element lives outside React; keep its text in sync with the language
+  // without re-running the (expensive) listener setup below.
+  const hintRef = useRef(null);
+  const textsRef = useRef({ hintText, touchHintText });
+
+  useEffect(() => {
+    textsRef.current = { hintText, touchHintText };
+    const hint = hintRef.current;
+    if (hint) hint.textContent = hint.dataset.touch === "1" ? touchHintText : hintText;
+  }, [hintText, touchHintText]);
 
   useEffect(() => {
     const container = map.getContainer();
     const isTouch = window.matchMedia?.(TOUCH_QUERY).matches ?? false;
     const hint = document.createElement("div");
     hint.className = "gg-map__hint";
-    hint.textContent = isTouch ? TOUCH_HINT_TEXT : HINT_TEXT;
+    hint.dataset.touch = isTouch ? "1" : "0";
+    hint.textContent = isTouch ? textsRef.current.touchHintText : textsRef.current.hintText;
+    hintRef.current = hint;
     container.appendChild(hint);
 
     let timer = null;

@@ -13,6 +13,7 @@ import {
   YAxis,
 } from "recharts";
 import { fetchSiteTimeline } from "../../api/endpoints.js";
+import { useLanguage } from "../../context/LanguageContext.jsx";
 
 const TOOLTIP_STYLE = {
   background: "#0f172a",
@@ -33,6 +34,7 @@ function ChartCard({ title, children }) {
 }
 
 export default function ChartsTab({ site, activeYear }) {
+  const { t } = useLanguage();
   const [state, setState] = useState({ siteId: null, points: [], source: "" });
   const loading = state.siteId !== site.id;
 
@@ -46,9 +48,9 @@ export default function ChartsTab({ site, activeYear }) {
     };
   }, [site.id]);
 
-  if (loading) return <p className="p-2 text-xs text-text-muted">Loading telemetry...</p>;
+  if (loading) return <p className="p-2 text-xs text-text-muted">{t("enterprise.charts.loading")}</p>;
   if (state.points.length === 0) {
-    return <p className="p-2 text-xs text-text-muted">No timeline data for this parcel.</p>;
+    return <p className="p-2 text-xs text-text-muted">{t("enterprise.charts.empty")}</p>;
   }
 
   const upTo = state.points.filter((p) => p.year <= activeYear);
@@ -61,27 +63,27 @@ export default function ChartsTab({ site, activeYear }) {
     <div className="space-y-4">
       <div className="grid grid-cols-3 gap-3 text-center text-xs">
         <div className="rounded-lg border border-border-subtle bg-surface-elevated p-3">
-          <p className="text-text-muted">NDVI change</p>
+          <p className="text-text-muted">{t("enterprise.charts.ndviChange")}</p>
           <p className={`font-mono text-sm font-bold ${ndviDelta < -0.1 ? "text-status-amber" : "text-status-green"}`}>
             {ndviDelta >= 0 ? "+" : ""}
             {ndviDelta.toFixed(2)}
           </p>
         </div>
         <div className="rounded-lg border border-border-subtle bg-surface-elevated p-3">
-          <p className="text-text-muted">SAR VV change</p>
+          <p className="text-text-muted">{t("enterprise.charts.sarChange")}</p>
           <p className={`font-mono text-sm font-bold ${sarDelta > 1.5 ? "text-status-amber" : "text-status-green"}`}>
             {sarDelta >= 0 ? "+" : ""}
             {sarDelta.toFixed(1)} dB
           </p>
         </div>
         <div className="rounded-lg border border-border-subtle bg-surface-elevated p-3">
-          <p className="text-text-muted">Focus year</p>
+          <p className="text-text-muted">{t("enterprise.charts.focusYear")}</p>
           <p className="font-mono text-sm font-bold text-accent-amber">{activeYear}</p>
         </div>
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <ChartCard title="NDVI (vegetation) vs SAR VV (radar) over time">
+        <ChartCard title={t("enterprise.charts.ndviVsSar")}>
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={state.points}>
               <CartesianGrid stroke="#334155" strokeDasharray="3 3" />
@@ -97,7 +99,7 @@ export default function ChartsTab({ site, activeYear }) {
           </ResponsiveContainer>
         </ChartCard>
 
-        <ChartCard title="Land surface temperature (°C)">
+        <ChartCard title={t("enterprise.charts.lst")}>
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={state.points}>
               <CartesianGrid stroke="#334155" strokeDasharray="3 3" />
@@ -110,7 +112,7 @@ export default function ChartsTab({ site, activeYear }) {
           </ResponsiveContainer>
         </ChartCard>
 
-        <ChartCard title="NDVI / SAR correlation">
+        <ChartCard title={t("enterprise.charts.correlation")}>
           <ResponsiveContainer width="100%" height="100%">
             <ScatterChart>
               <CartesianGrid stroke="#334155" strokeDasharray="3 3" />
@@ -123,7 +125,7 @@ export default function ChartsTab({ site, activeYear }) {
         </ChartCard>
       </div>
 
-      <p className="text-[11px] text-text-muted">Data source: {state.source}</p>
+      <p className="text-[11px] text-text-muted">{t("enterprise.charts.source", { source: state.source })}</p>
     </div>
   );
 }

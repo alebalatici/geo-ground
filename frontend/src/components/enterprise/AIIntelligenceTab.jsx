@@ -1,29 +1,11 @@
 import { useState } from "react";
 import ExecutiveBriefCard from "../ai/ExecutiveBriefCard";
 import { sendSiteChatMessage } from "../../api/intelligenceApi.js";
+import { useLanguage } from "../../context/LanguageContext.jsx";
 
-const ANALYSES = [
-  {
-    id: "drivers",
-    title: "Explain change drivers",
-    prompt: "Explain what is driving the physical change on this parcel, using NDVI and SAR evidence.",
-  },
-  {
-    id: "risk",
-    title: "Construction risk assessment",
-    prompt: "Assess the likelihood and stage of construction activity on this parcel and what to monitor next.",
-  },
-  {
-    id: "baseline",
-    title: "Compare with 2000–2015 baseline",
-    prompt: "Compare current activity against the 2000–2015 baseline and highlight deviations.",
-  },
-  {
-    id: "dd",
-    title: "Due-diligence summary",
-    prompt: "Write a due-diligence summary for an investor: physical changes, ownership, zoning and permit outlook.",
-  },
-];
+// Titles and prompts come from translations (enterprise.ai.analyses.<id>), so the
+// prompt itself is written in the active language and the AI answers in it.
+const ANALYSIS_IDS = ["drivers", "risk", "baseline", "dd"];
 
 function landContext(registry) {
   if (!registry) return "";
@@ -31,6 +13,8 @@ function landContext(registry) {
 }
 
 export default function AIIntelligenceTab({ site, activeYear, registry }) {
+  const { language, t } = useLanguage();
+  const analyses = ANALYSIS_IDS.map((id) => ({ id, ...t(`enterprise.ai.analyses.${id}`) }));
   const [results, setResults] = useState({});
   const [running, setRunning] = useState("");
 
@@ -42,12 +26,13 @@ export default function AIIntelligenceTab({ site, activeYear, registry }) {
         message: a.prompt + landContext(registry),
         activeYear,
         history: [],
+        language,
       });
       setResults((prev) => ({ ...prev, [`${site.id}:${a.id}`]: res }));
     } catch (err) {
       setResults((prev) => ({
         ...prev,
-        [`${site.id}:${a.id}`]: { reply: `Analysis failed: ${err.message}`, isError: true },
+        [`${site.id}:${a.id}`]: { reply: t("enterprise.ai.failed", { error: err.message }), isError: true },
       }));
     } finally {
       setRunning("");
@@ -60,10 +45,10 @@ export default function AIIntelligenceTab({ site, activeYear, registry }) {
 
       <div className="rounded-lg border border-border-subtle bg-surface-elevated p-4">
         <h3 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-          AI analyses for {site.name} • focus {activeYear}
+          {t("enterprise.ai.heading", { name: site.name, year: activeYear })}
         </h3>
         <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
-          {ANALYSES.map((a) => {
+          {analyses.map((a) => {
             const res = results[`${site.id}:${a.id}`];
             return (
               <div key={a.id} className="flex flex-col gap-2 rounded-lg border border-border-subtle bg-surface-base p-3 text-xs">
@@ -75,7 +60,7 @@ export default function AIIntelligenceTab({ site, activeYear, registry }) {
                     disabled={Boolean(running)}
                     className="rounded border border-accent-amber px-2.5 py-1 font-bold text-accent-amber transition hover:bg-accent-amber hover:text-slate-950 disabled:opacity-50"
                   >
-                    {running === a.id ? "Running..." : res ? "Re-run" : "Run"}
+                    {t(running === a.id ? "enterprise.ai.running" : res ? "enterprise.ai.rerun" : "enterprise.ai.run")}
                   </button>
                 </div>
                 {res && (
@@ -93,7 +78,7 @@ export default function AIIntelligenceTab({ site, activeYear, registry }) {
           })}
         </div>
         <p className="mt-3 text-[11px] text-text-muted">
-          Without the backend, answers are placeholders. For follow-up questions use the Site Analyst chat on the right.
+          {t("enterprise.ai.note")}
         </p>
       </div>
     </div>

@@ -1,15 +1,14 @@
 import { getZoning } from "../data/zoningData";
-
-function yesNo(value) {
-  return value ? "Yes" : "No";
-}
+import { useLanguage } from "../context/LanguageContext.jsx";
 
 export default function SiteDetailsCard({ site, loading }) {
+  const { t } = useLanguage();
+  const yesNo = (value) => t(value ? "common.yes" : "common.no");
   const zoning = getZoning(site);
   return (
     <div className="gg-card">
       <div className="gg-card__head">
-        <h2 className="gg-card__title">Site details</h2>
+        <h2 className="gg-card__title">{t("siteDetails.title")}</h2>
         {site && (
           <span className={`gg-chip ${site.status === "amber" ? "gg-chip--amber" : "gg-chip--green"}`}>
             {site.latest_alert?.signal_type || site.status || "—"}
@@ -18,7 +17,7 @@ export default function SiteDetailsCard({ site, loading }) {
       </div>
 
       {loading ? (
-        <p className="gg-muted">Loading sites…</p>
+        <p className="gg-muted">{t("siteDetails.loading")}</p>
       ) : site ? (
         <div className="gg-details">
           <div>
@@ -28,17 +27,17 @@ export default function SiteDetailsCard({ site, loading }) {
 
           {zoning && (
             <div className="gg-card gg-card--inset gg-details__box">
-              <p className="gg-label">Zoning · illustrative</p>
+              <p className="gg-label">{t("siteDetails.zoningTitle")}</p>
               <div className="gg-rows">
-                <div className="gg-row"><span>Land</span><span>{zoning.landStatus}</span></div>
-                <div className="gg-row"><span>Urbanism plan</span><span>{zoning.urbanismDoc || "none"}</span></div>
-                <div className="gg-row"><span>Flood risk</span><span>{yesNo(zoning.floodZone)}</span></div>
-                <div className="gg-row"><span>Protected area</span><span>{zoning.protectedArea === "none" ? "No" : zoning.protectedArea}</span></div>
-                <div className="gg-row"><span>Utilities</span><span>{yesNo(zoning.utilities)}</span></div>
-                <div className="gg-row"><span>Road access</span><span>{yesNo(zoning.roadAccess)}</span></div>
+                <div className="gg-row"><span>{t("siteDetails.land")}</span><span>{zoning.landStatus}</span></div>
+                <div className="gg-row"><span>{t("siteDetails.urbanismPlan")}</span><span>{zoning.urbanismDoc || t("common.none")}</span></div>
+                <div className="gg-row"><span>{t("siteDetails.floodRisk")}</span><span>{yesNo(zoning.floodZone)}</span></div>
+                <div className="gg-row"><span>{t("siteDetails.protectedArea")}</span><span>{zoning.protectedArea === "none" ? t("common.no") : t(`siteDetails.protectedValues.${zoning.protectedArea}`)}</span></div>
+                <div className="gg-row"><span>{t("siteDetails.utilities")}</span><span>{yesNo(zoning.utilities)}</span></div>
+                <div className="gg-row"><span>{t("siteDetails.roadAccess")}</span><span>{yesNo(zoning.roadAccess)}</span></div>
               </div>
               <p className="gg-muted gg-details__note">
-                Confirm with the Urbanism Certificate and land registry extract.
+                {t("siteDetails.note")}
               </p>
             </div>
           )}
@@ -50,18 +49,18 @@ export default function SiteDetailsCard({ site, loading }) {
                 <div>
                   <p className="gg-alert__title">{alert.title}</p>
                   <p className="gg-muted">
-                    {alert.confirmed_by_radar ? "Confirmed by radar" : "Unconfirmed"}
+                    {t(alert.confirmed_by_radar ? "siteDetails.confirmedByRadar" : "siteDetails.unconfirmed")}
                     {alert.duration_months !== null && alert.duration_months !== undefined
-                      ? ` · ${alert.duration_months} months active`
+                      ? t("siteDetails.monthsActive", { count: alert.duration_months })
                       : ""}
-                    {alert.winter_uncertain ? " · Uncertain (winter data)" : ""}
+                    {alert.winter_uncertain ? t("siteDetails.winterUncertain") : ""}
                   </p>
                 </div>
               </div>
             ))}
         </div>
       ) : (
-        <p className="gg-muted">Select a parcel on the map to inspect alerts and telemetry.</p>
+        <p className="gg-muted">{t("siteDetails.empty")}</p>
       )}
     </div>
   );

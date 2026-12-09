@@ -11,12 +11,14 @@ from app.services.chat_guardrail import (
     check_ai_reply,
     check_user_message,
     remove_unsafe_history,
+    resolve_reply_language,
 )
 from app.schemas.intelligence import (
     ExecutiveSummaryResponse,
     SiteChatRequest,
     SiteChatResponse,
     TelemetryContextPayload,
+    normalize_language,
 )
 
 class SiteNotFoundError(Exception):
@@ -52,7 +54,7 @@ class IntelligenceService:
         self.llm_client = llm_client or get_llm_client()
 
     def get_site_executive_summary(
-        self, site_id: UUID | str
+        self, site_id: UUID | str, language: str = "en"
     ) -> ExecutiveSummaryResponse:
         """
         Generate an executive summary for the specified site.
@@ -61,14 +63,16 @@ class IntelligenceService:
         content with the relevant site and provider metadata.
         :param site_id: Identifier of the site for which the executive summary is
             generated.
+        :param language: Language of the brief and its badges ("en" or "ro").
         :return: Generated executive summary details, including site identity,
             signal information, summary content, key signals, provider metadata, and
             the generation timestamp.
         """
+        language = normalize_language(language)
         telemetry = self._load_site_telemetry(site_id)
-        result = self.llm_client.generate_executive_summary(telemetry)
+        result = self.llm_client.generate_executive_summary(telemetry, language=language)
 
-        key_signals = self._derive_key_signal_badges(telemetry)
+        key_signals = self._derive_key_signal_badges(telemetry, language=language)
 
         return ExecutiveSummaryResponse(
             site_id=telemetry.site_id,
@@ -79,6 +83,7 @@ class IntelligenceService:
             key_signals=key_signals,
             provider_used=result.provider,
             generated_at=datetime.now(timezone.utc),
+            language=language,
         )
 
     def answer_site_chat(
@@ -98,13 +103,17 @@ class IntelligenceService:
         # Load the site first: an unknown site must give "not found", even for a blocked message.
         telemetry = self._load_site_telemetry(site_id, active_year=request.active_year)
 
-        input_check = check_user_message(request.message)
+        # UI language is the default; a message clearly written in the other language wins.
+        language = resolve_reply_language(request.message, request.language)
+
+        input_check = check_user_message(request.message, language=language)
         if not input_check.allowed:
             return SiteChatResponse(
                 site_id=telemetry.site_id,
                 reply=input_check.safe_reply,
                 referenced_metrics={"guardrail": input_check.reason},
                 provider_used="guardrail",
+                language=language,
             )
 
         result = self.llm_client.generate_chat_reply(
@@ -112,11 +121,14 @@ class IntelligenceService:
             user_message=request.message,
             history=remove_unsafe_history(request.history),
             active_year=request.active_year,
+            language=language,
         )
 
         reply = result.text
         provider_used = result.provider
-        output_check = check_ai_reply(reply, telemetry, user_text=request.message)
+        output_check = check_ai_reply(
+            reply, telemetry, user_text=request.message, language=language
+        )
         if not output_check.allowed:
             reply = output_check.safe_reply
             provider_used = f"guardrail ({output_check.reason})"
@@ -133,6 +145,7 @@ class IntelligenceService:
                 "confidence_score": telemetry.confidence_score,
             },
             provider_used=provider_used,
+            language=language,
         )
 
     def _load_site_telemetry(
@@ -251,10 +264,14 @@ class IntelligenceService:
         return " ".join(parts)
 
     @staticmethod
-    def _derive_key_signal_badges(telemetry: TelemetryContextPayload) -> list[str]:
+    def _derive_key_signal_badges(
+        telemetry: TelemetryContextPayload, language: str = "en"
+    ) -> list[str]:
         """
         Extract concise metric pills for the Executive View UI.
+        Acronyms and units stay the same in both languages; only the label words change.
         """
+        confidence_label = "Încredere" if language == "ro" else "Confidence"
         badges: list[str] = []
         if telemetry.ndvi_delta is not None or telemetry.ndvi_delta_pct is not None:
             badges.append(f"NDVI {telemetry.ndvi_change_text()}")
@@ -262,7 +279,7 @@ class IntelligenceService:
             badges.append(f"SAR VV {telemetry.sar_vv_delta_db:+.2f} dB")
         if telemetry.lst_delta_c is not None:
             badges.append(f"LST {telemetry.lst_delta_c:+.1f} °C")
-        badges.append(f"Confidence {telemetry.confidence_score * 100:.0f}%")
+        badges.append(f"{confidence_label} {telemetry.confidence_score * 100:.0f}%")
         return badges
 
     @staticmethod

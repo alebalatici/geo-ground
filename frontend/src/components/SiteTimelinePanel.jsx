@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { fetchSiteTimeline } from "../api/endpoints";
+import { useLanguage } from "../context/LanguageContext.jsx";
 
 function fmtNum(val, digits = 2, suffix = "") {
   if (val === null || val === undefined || Number.isNaN(Number(val))) return "—";
@@ -7,6 +8,7 @@ function fmtNum(val, digits = 2, suffix = "") {
 }
 
 export default function SiteTimelinePanel({ siteId, activeYear, onChangeYear }) {
+  const { t } = useLanguage();
   const [points, setPoints] = useState([]);
   const [loading, setLoading] = useState(false);
 
@@ -60,12 +62,12 @@ export default function SiteTimelinePanel({ siteId, activeYear, onChangeYear }) 
   return (
     <div className="gg-card">
       <div className="gg-card__head">
-        <h3 className="gg-card__title">Telemetry · {activeYear}</h3>
-        <span className="gg-chip">{yearPoints.length} obs</span>
+        <h3 className="gg-card__title">{t("telemetry.title", { year: activeYear })}</h3>
+        <span className="gg-chip">{t("telemetry.observations", { count: yearPoints.length })}</span>
       </div>
 
       {loading ? (
-        <p className="gg-muted">Loading timeline…</p>
+        <p className="gg-muted">{t("telemetry.loading")}</p>
       ) : summary ? (
         <div className="gg-rows">
           <div className="gg-row">
@@ -82,7 +84,7 @@ export default function SiteTimelinePanel({ siteId, activeYear, onChangeYear }) 
           </div>
         </div>
       ) : (
-        <p className="gg-muted">No archived telemetry for {activeYear}.</p>
+        <p className="gg-muted">{t("telemetry.empty", { year: activeYear })}</p>
       )}
 
       {years.length > 0 && (

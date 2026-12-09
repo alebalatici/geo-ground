@@ -33,7 +33,13 @@ class GuardrailVerdict:
 
 
 def clean_text(text: str) -> str:
-    """Make the text lowercase and remove diacritics (ă -> a, ș -> s)."""
+    """
+    Make the text lowercase and remove diacritics (ă -> a, ș -> s).
+    Romanian keyboards often type the degree sign as "º" (masculine ordinal), which
+    NFKD would turn into the letter "o": map it to "°" first so "24,5 ºC" stays a
+    temperature.
+    """
+    text = text.replace("\u00ba", "\u00b0").replace("\u2103", "\u00b0c")
     text = text.lower()
     text = unicodedata.normalize("NFKD", text)
     result = ""
@@ -57,9 +63,24 @@ ROMANIAN_WORDS = [
 ]
 
 
+ROMANIAN_LETTERS = "ăâîșşțţ"
+
+# Common English function words. Domain acronyms (NDVI, SAR, LST, dB) are left out on
+# purpose: they appear in both languages and say nothing about the user's language.
+ENGLISH_WORDS = [
+    "the", "is", "are", "was", "were", "what", "how", "why", "where", "when", "which",
+    "this", "that", "these", "there", "here", "can", "could", "would", "should", "will",
+    "you", "your", "me", "my", "i", "it", "its", "of", "and", "or", "to", "in", "on",
+    "for", "with", "about", "any", "anything", "does", "do", "did", "has", "have",
+    "tell", "show", "explain", "please", "land", "plot", "building", "built", "good",
+    "buy", "invest", "investment", "happening", "new", "near", "hello", "hi", "thanks",
+    "need", "want", "know", "much", "many", "some", "be", "if", "not", "yes",
+]
+
+
 def is_romanian(text: str) -> bool:
     """Guess if the user wrote in Romanian: diacritics or common Romanian words."""
-    for letter in "ăâîșşțţ":
+    for letter in ROMANIAN_LETTERS:
         if letter in text.lower():
             return True
     words = get_words(clean_text(text))
@@ -67,6 +88,48 @@ def is_romanian(text: str) -> bool:
         if word in ROMANIAN_WORDS:
             return True
     return False
+
+
+def detect_message_language(text: str) -> str | None:
+    """
+    Detect the language a chat message is explicitly written in.
+    Returns "ro", "en", or None when the message gives no clear signal (for example
+    "NDVI?" or "2024"), so the caller can fall back to the UI language.
+    Romanian diacritics are a strong signal; otherwise the language with more
+    common words wins, and a tie is treated as unclear.
+    """
+    if not text or not text.strip():
+        return None
+    lowered = text.lower()
+    if any(letter in lowered for letter in ROMANIAN_LETTERS):
+        return "ro"
+
+    words = get_words(clean_text(text))
+    ro_hits = sum(1 for word in words if word in ROMANIAN_WORDS)
+    en_hits = sum(1 for word in words if word in ENGLISH_WORDS)
+    if ro_hits > en_hits:
+        return "ro"
+    if en_hits > ro_hits:
+        return "en"
+    return None
+
+
+def resolve_reply_language(message: str, ui_language: str = "en") -> str:
+    """
+    The language the assistant must answer in: the language of the user's latest
+    message when it is clear, otherwise the language selected in the UI.
+    """
+    detected = detect_message_language(message)
+    if detected is not None:
+        return detected
+    return "ro" if ui_language == "ro" else "en"
+
+
+def _pick_language(user_text: str, language: str | None) -> str:
+    """An explicit language wins; without one, guess from the user's text (old behaviour)."""
+    if language in ("en", "ro"):
+        return language
+    return "ro" if is_romanian(user_text) else "en"
 
 
 BLOCKED_MESSAGES = {
@@ -89,8 +152,8 @@ BLOCKED_MESSAGES = {
 }
 
 
-def blocked(reason: str, user_text: str) -> GuardrailVerdict:
-    language = "ro" if is_romanian(user_text) else "en"
+def blocked(reason: str, user_text: str, language: str | None = None) -> GuardrailVerdict:
+    language = _pick_language(user_text, language)
     return GuardrailVerdict(
         allowed=False,
         reason=reason,
@@ -198,16 +261,20 @@ def is_off_topic(text: str) -> bool:
     return True
 
 
-def check_user_message(text: str) -> GuardrailVerdict:
-    """Check the user's message before it is sent to the AI."""
+def check_user_message(text: str, language: str | None = None) -> GuardrailVerdict:
+    """
+    Check the user's message before it is sent to the AI.
+    :param language: reply language for the refusal ("en"/"ro"); guessed from the
+        message when omitted.
+    """
     cleaned = clean_text(text)
 
     if is_prompt_injection(cleaned):
-        return blocked(REASON_PROMPT_INJECTION, text)
+        return blocked(REASON_PROMPT_INJECTION, text, language)
     if has_personal_data(cleaned):
-        return blocked(REASON_PERSONAL_DATA, text)
+        return blocked(REASON_PERSONAL_DATA, text, language)
     if is_off_topic(cleaned):
-        return blocked(REASON_OFF_TOPIC, text)
+        return blocked(REASON_OFF_TOPIC, text, language)
     return GuardrailVerdict(allowed=True)
 
 
@@ -266,8 +333,10 @@ def contains_any(text: str, phrases: list[str]) -> bool:
             return True
     return False
 
-DB_NUMBER_PATTERN = r"([+-]?\d+(?:[.,]\d+)?)\s*db\b"
-CELSIUS_NUMBER_PATTERN = r"([+-]?\d+(?:[.,]\d+)?)\s*°?\s*c\b"
+# Signs: "+", "-" and the typographic minus "−" (U+2212); decimals: "." (EN) or "," (RO).
+# The lookbehind stops "1.234,5" style thousands from being split into a fake number.
+DB_NUMBER_PATTERN = r"(?<![\d.,])([+\-\u2212]?\d+(?:[.,]\d+)?)\s*db\b"
+CELSIUS_NUMBER_PATTERN = r"(?<![\d.,])([+\-\u2212]?\d+(?:[.,]\d+)?)\s*°?\s*c\b|(?<![\d.,])([+\-\u2212]?\d+(?:[.,]\d+)?)\s*(?:grade\s+celsius|degrees\s+celsius|celsius)\b"
 
 DB_TOLERANCE = 0.15
 CELSIUS_TOLERANCE = 0.6
@@ -283,22 +352,28 @@ def is_close_to_one_of(number: float, real_values: list, tolerance: float) -> bo
     return False
 
 
+def parse_number(text: str) -> float:
+    """Parse "+1.52", "−1,52" or "1,5" (Romanian decimal comma) into a float."""
+    return float(text.replace("\u2212", "-").replace(",", "."))
+
+
 def has_made_up_numbers(reply: str, telemetry: TelemetryContextPayload) -> bool:
     real_radar = [telemetry.sar_vv_delta_db, telemetry.sar_vh_delta_db] + RADAR_THRESHOLDS
     for found in re.findall(DB_NUMBER_PATTERN, reply):
-        number = float(found.replace(",", "."))
-        if not is_close_to_one_of(number, real_radar, DB_TOLERANCE):
+        if not is_close_to_one_of(parse_number(found), real_radar, DB_TOLERANCE):
             return True
 
     real_temperature = [telemetry.lst_current_c, telemetry.lst_delta_c]
-    for found in re.findall(CELSIUS_NUMBER_PATTERN, reply):
-        number = float(found.replace(",", "."))
-        if not is_close_to_one_of(number, real_temperature, CELSIUS_TOLERANCE):
+    for groups in re.findall(CELSIUS_NUMBER_PATTERN, reply):
+        found = next(group for group in groups if group)
+        if not is_close_to_one_of(parse_number(found), real_temperature, CELSIUS_TOLERANCE):
             return True
     return False
 
 
-def build_safe_reply(telemetry: TelemetryContextPayload, user_text: str = "") -> str:
+def build_safe_reply(
+    telemetry: TelemetryContextPayload, user_text: str = "", language: str | None = None
+) -> str:
     """An answer made only from the real satellite numbers of the site."""
     ndvi = telemetry.ndvi_change_text()
 
@@ -309,7 +384,7 @@ def build_safe_reply(telemetry: TelemetryContextPayload, user_text: str = "") ->
 
     confidence = f"{telemetry.confidence_score * 100:.0f}%"
 
-    if is_romanian(user_text):
+    if _pick_language(user_text, language) == "ro":
         return (
             f"Iată ce arată datele din satelit pentru {telemetry.site_name} ({telemetry.city}): "
             f"clasificare {telemetry.signal_type} ({telemetry.severity}), "
@@ -329,9 +404,17 @@ def build_safe_reply(telemetry: TelemetryContextPayload, user_text: str = "") ->
 
 
 def check_ai_reply(
-    reply: str, telemetry: TelemetryContextPayload, user_text: str = ""
+    reply: str,
+    telemetry: TelemetryContextPayload,
+    user_text: str = "",
+    language: str | None = None,
 ) -> GuardrailVerdict:
-    """Check the AI's reply before it is shown to the user."""
+    """
+    Check the AI's reply before it is shown to the user. Works the same for English
+    and Romanian replies (decimal point or comma, "dB", "°C"/"ºC", "%").
+    :param language: language of the safe fallback reply; guessed from user_text
+        when omitted.
+    """
     cleaned = clean_text(reply)
 
     reason = None
@@ -361,5 +444,5 @@ def check_ai_reply(
     return GuardrailVerdict(
         allowed=False,
         reason=reason,
-        safe_reply=build_safe_reply(telemetry, user_text),
+        safe_reply=build_safe_reply(telemetry, user_text, language),
     )

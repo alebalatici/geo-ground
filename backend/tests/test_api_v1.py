@@ -212,6 +212,48 @@ class TestApiV1Endpoints(unittest.TestCase):
         self.assertEqual(res_chat.status_code, 200)
         self.assertIn("+3.30 dB", res_chat.json()["reply"])
 
+    def test_intelligence_endpoints_pass_the_language(self) -> None:
+        self.mock_intel_service.get_site_executive_summary.return_value = (
+            ExecutiveSummaryResponse(
+                site_id=self.site_id,
+                site_name="Tetarom III",
+                signal_type="BASELINE_STABLE",
+                severity="GREEN",
+                summary="Teren liniștit.",
+                provider_used="groq:llama",
+                generated_at=datetime.now(timezone.utc),
+                language="ro",
+            )
+        )
+        self.mock_intel_service.answer_site_chat.return_value = SiteChatResponse(
+            site_id=self.site_id, reply="Da.", provider_used="groq:llama", language="ro"
+        )
+
+        res_brief = self.client.get(
+            f"/api/v1/sites/{self.site_id}/executive-summary", params={"language": "ro"}
+        )
+        self.assertEqual(res_brief.status_code, 200)
+        self.mock_intel_service.get_site_executive_summary.assert_called_with(
+            self.site_id, language="ro"
+        )
+
+        # Unknown values fall back to English instead of failing.
+        self.client.get(
+            f"/api/v1/sites/{self.site_id}/executive-summary", params={"language": "fr"}
+        )
+        self.mock_intel_service.get_site_executive_summary.assert_called_with(
+            self.site_id, language="en"
+        )
+
+        res_chat = self.client.post(
+            f"/api/v1/sites/{self.site_id}/chat",
+            json={"message": "Se construiește?", "language": "ro"},
+        )
+        self.assertEqual(res_chat.status_code, 200)
+        sent = self.mock_intel_service.answer_site_chat.call_args.kwargs["request"]
+        self.assertEqual(sent.language, "ro")
+        self.assertEqual(res_chat.json()["language"], "ro")
+
 
 if __name__ == "__main__":
     unittest.main()

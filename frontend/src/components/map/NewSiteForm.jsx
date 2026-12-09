@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { createSite } from "../../api/endpoints";
+import { useLanguage } from "../../context/LanguageContext.jsx";
 import { latLngsToRing } from "../../utils/geo";
 
 const SECTORS = ["Logistics", "Industrial", "Retail Park", "Office Hub", "Residential"];
@@ -8,6 +9,7 @@ const SECTORS = ["Logistics", "Industrial", "Retail Park", "Office Hub", "Reside
  * Form shown after a site is drawn: name, city and type, then saves it and loads its satellite data.
  */
 export default function NewSiteForm({ points, onSaved, onCancel }) {
+  const { t } = useLanguage();
   const [name, setName] = useState("");
   const [city, setCity] = useState("");
   const [sector, setSector] = useState(SECTORS[0]);
@@ -38,53 +40,53 @@ export default function NewSiteForm({ points, onSaved, onCancel }) {
 
   return (
     <form className="map-site-form" onSubmit={handleSubmit}>
-      <p className="map-legend-title">New site</p>
+      <p className="map-legend-title">{t("newSite.title")}</p>
 
       <label className="map-site-form-field">
-        Name
+        {t("newSite.name")}
         <input
           value={name}
           onChange={(event) => setName(event.target.value)}
           maxLength={160}
-          placeholder="e.g. Teren Florești Est"
+          placeholder={t("newSite.namePlaceholder")}
           disabled={saving}
           autoFocus
         />
       </label>
 
       <label className="map-site-form-field">
-        City
+        {t("newSite.city")}
         <input
           value={city}
           onChange={(event) => setCity(event.target.value)}
           maxLength={80}
-          placeholder="e.g. Cluj-Napoca"
+          placeholder={t("newSite.cityPlaceholder")}
           disabled={saving}
         />
       </label>
 
       <label className="map-site-form-field">
-        Type
+        {t("newSite.type")}
         <select value={sector} onChange={(event) => setSector(event.target.value)} disabled={saving}>
           {SECTORS.map((item) => (
             <option key={item} value={item}>
-              {item}
+              {t(`newSite.sectors.${item}`)}
             </option>
           ))}
         </select>
       </label>
 
       {saving && (
-        <p className="map-legend-note">Saving and downloading satellite data (2000 – today)… this can take up to a minute.</p>
+        <p className="map-legend-note">{t("newSite.saving")}</p>
       )}
       {error && <p className="map-site-form-error">{error}</p>}
 
       <div className="map-site-form-buttons">
         <button type="button" className="map-tool-button" onClick={onCancel} disabled={saving}>
-          Cancel
+          {t("newSite.cancel")}
         </button>
         <button type="submit" className="map-tool-button map-tool-button-primary" disabled={!canSave}>
-          {saving ? "Analyzing…" : "Save site"}
+          {saving ? t("newSite.analyzing") : t("newSite.save")}
         </button>
       </div>
     </form>

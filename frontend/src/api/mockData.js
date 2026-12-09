@@ -173,9 +173,26 @@ export const MOCK_AI_SUMMARY = {
 };
 
 // Răspuns mock în același format ca ExecutiveSummaryResponse din backend.
-export function buildMockExecutiveSummary(siteId) {
+export function buildMockExecutiveSummary(siteId, language = "en") {
   const site = MOCK_SITES.find((s) => s.id === siteId);
   const isAmber = site?.status === "amber";
+  if (language === "ro") {
+    return {
+      site_id: siteId,
+      site_name: site?.name ?? siteId,
+      signal_type: isAmber ? "CONVERSION_ACTIVE" : "BASELINE_STABLE",
+      severity: isAmber ? "AMBER" : "GREEN",
+      summary: isAmber
+        ? "Pierderea susținută de vegetație, împreună cu creșterea semnalului radar, indică pregătirea activă a terenului, nu o rotație sezonieră a culturilor. (Date demo – estimare.)"
+        : "Semnalele de vegetație și radar sunt stabile față de referința istorică. Nu a fost detectată nicio construcție. (Date demo – estimare.)",
+      key_signals: isAmber
+        ? ["Scădere NDVI", "Creștere SAR VV", "Confirmat radar"]
+        : ["NDVI stabil", "SAR stabil"],
+      provider_used: "mock",
+      generated_at: new Date().toISOString(),
+      language,
+    };
+  }
   return {
     site_id: siteId,
     site_name: site?.name ?? siteId,
@@ -193,8 +210,16 @@ export function buildMockExecutiveSummary(siteId) {
 }
 
 // Răspuns mock în formatul SiteChatResponse (reply, referenced_metrics, provider_used).
-export function buildMockChatReply(siteId, message) {
+export function buildMockChatReply(siteId, message, language = "en") {
   const site = MOCK_SITES.find((s) => s.id === siteId);
+  if (language === "ro") {
+    return {
+      reply: `Răspuns demo pentru „${message}” despre ${site?.name ?? siteId}. Asistentul AI real răspunde când backend-ul rulează. Valorile de aici sunt estimări.`,
+      referenced_metrics: [],
+      provider_used: "mock",
+      language,
+    };
+  }
   return {
     reply: `Mock answer for "${message}" about ${site?.name ?? siteId}. The real AI assistant answers when the backend is running. Figures here are estimates.`,
     referenced_metrics: [],

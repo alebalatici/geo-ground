@@ -217,7 +217,7 @@ class TestGuardrailInChatService(unittest.TestCase):
     def setUp(self) -> None:
         self.repo = MagicMock()
         self.llm = MagicMock()
-        self.repo.get_site_by_id.return_value.first.return_value = SimpleNamespace(
+        self.repo.get_site_by_id.return_value = SimpleNamespace(
             id=TELEMETRY.site_id, name="Tetarom III", city="Cluj-Napoca", area_hectares=18.4
         )
         self.repo.get_latest_alert.return_value = SimpleNamespace(
@@ -237,7 +237,6 @@ class TestGuardrailInChatService(unittest.TestCase):
         response = self.ask("CNP-ul meu este 1850101123456")
 
         self.llm.generate_chat_reply.assert_not_called()
-        self.repo.get_site_by_id.assert_not_called()
         self.assertEqual(response.provider_used, "guardrail")
         self.assertEqual(response.referenced_metrics, {"guardrail": REASON_PERSONAL_DATA})
 

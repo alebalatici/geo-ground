@@ -5,6 +5,7 @@ import { MapController } from "../MapPanel.jsx";
 import MapScrollGuard from "../map/MapScrollGuard.jsx";
 import { ringToLatLngs } from "../../utils/geo";
 import { fetchLandRegistry } from "../../api/enterpriseApi.js";
+import { useLanguage } from "../../context/LanguageContext.jsx";
 
 const OWNERSHIP_COLOR = {
   private: "#5b7fa6",
@@ -13,15 +14,13 @@ const OWNERSHIP_COLOR = {
   unknown: "#94a3b8",
 };
 
-const OWNERSHIP_LABEL = {
-  private: "Private",
-  state: "State",
-  municipal: "Municipal",
-  unknown: "Unverified",
-};
+// Labels come from translations (enterprise.ownershipShort.<type>).
+const OWNERSHIP_TYPES = ["private", "state", "municipal", "unknown"];
 
 export default function EnterpriseMap({ sites, selectedSiteId, onSelectSite }) {
   const containerRef = useRef(null);
+  const { language, t } = useLanguage();
+  const ownershipLabel = (type) => t(`enterprise.ownershipShort.${type}`);
   const [colorBy, setColorBy] = useState("ownership"); // "ownership" | "signal"
   const [ownershipFilter, setOwnershipFilter] = useState("all");
   const [onlyAlerts, setOnlyAlerts] = useState(false);
@@ -65,28 +64,27 @@ export default function EnterpriseMap({ sites, selectedSiteId, onSelectSite }) {
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border-subtle bg-surface-elevated px-3 py-2 text-xs text-text-secondary">
         <label className="flex items-center gap-1.5">
-          Color by
+          {t("enterprise.map.colorBy")}
           <select
             value={colorBy}
             onChange={(e) => setColorBy(e.target.value)}
             className="rounded border border-border-subtle bg-surface-base px-1.5 py-1 text-text-primary"
           >
-            <option value="ownership">Ownership</option>
-            <option value="signal">Signal status</option>
+            <option value="ownership">{t("enterprise.map.colorOwnership")}</option>
+            <option value="signal">{t("enterprise.map.colorSignal")}</option>
           </select>
         </label>
         <label className="flex items-center gap-1.5">
-          Ownership
+          {t("enterprise.map.ownership")}
           <select
             value={ownershipFilter}
             onChange={(e) => setOwnershipFilter(e.target.value)}
             className="rounded border border-border-subtle bg-surface-base px-1.5 py-1 text-text-primary"
           >
-            <option value="all">All</option>
-            <option value="private">Private</option>
-            <option value="state">State</option>
-            <option value="municipal">Municipal</option>
-            <option value="unknown">Unverified</option>
+            <option value="all">{t("enterprise.map.all")}</option>
+            {OWNERSHIP_TYPES.map((type) => (
+              <option key={type} value={type}>{ownershipLabel(type)}</option>
+            ))}
           </select>
         </label>
         <label className="flex items-center gap-1.5">
@@ -96,10 +94,10 @@ export default function EnterpriseMap({ sites, selectedSiteId, onSelectSite }) {
             onChange={(e) => setOnlyAlerts(e.target.checked)}
             className="accent-amber-500"
           />
-          Only parcels with alerts
+          {t("enterprise.map.onlyAlerts")}
         </label>
         <span className="ml-auto font-mono text-[11px] text-text-muted">
-          {visible.length}/{sites.length} parcels
+          {t("enterprise.map.count", { visible: visible.length, total: sites.length })}
         </span>
       </div>
 
@@ -114,15 +112,15 @@ export default function EnterpriseMap({ sites, selectedSiteId, onSelectSite }) {
           scrollWheelZoom={false}
         >
           <MapScrollGuard />
-          <LayersControl position="topright">
-            <LayersControl.BaseLayer checked name="Street map">
+          <LayersControl key={language} position="topright">
+            <LayersControl.BaseLayer checked name={t("enterprise.map.streetMap")}>
               <TileLayer
                 attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
                 url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                 className="gg-basemap"
               />
             </LayersControl.BaseLayer>
-            <LayersControl.BaseLayer name="Satellite">
+            <LayersControl.BaseLayer name={t("enterprise.map.satellite")}>
               <TileLayer
                 attribution="Tiles &copy; Esri"
                 url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
@@ -155,8 +153,8 @@ export default function EnterpriseMap({ sites, selectedSiteId, onSelectSite }) {
                 <Popup>
                   <div className="text-slate-900">
                     <p className="font-semibold">{site.name}</p>
-                    <p className="text-xs">Ownership: {OWNERSHIP_LABEL[site.ownership]}</p>
-                    <p className="text-xs">Signal: {site.status}</p>
+                    <p className="text-xs">{t("enterprise.map.popupOwnership", { value: ownershipLabel(site.ownership) })}</p>
+                    <p className="text-xs">{t("enterprise.map.popupSignal", { value: site.status })}</p>
                   </div>
                 </Popup>
               </Polygon>
@@ -168,16 +166,16 @@ export default function EnterpriseMap({ sites, selectedSiteId, onSelectSite }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap gap-3 text-[11px] text-text-muted">
           {colorBy === "ownership"
-            ? Object.entries(OWNERSHIP_LABEL).map(([k, label]) => (
+            ? OWNERSHIP_TYPES.map((k) => (
                 <span key={k} className="flex items-center gap-1">
                   <span className="h-2.5 w-2.5 rounded-sm" style={{ background: OWNERSHIP_COLOR[k] }} />
-                  {label}
+                  {ownershipLabel(k)}
                 </span>
               ))
             : (
               <>
-                <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm bg-[#c98a2b]" />Alert</span>
-                <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm bg-[#3f8f6b]" />Stable</span>
+                <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm bg-[#c98a2b]" />{t("enterprise.map.alert")}</span>
+                <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm bg-[#3f8f6b]" />{t("enterprise.map.stable")}</span>
               </>
             )}
         </div>
@@ -186,7 +184,7 @@ export default function EnterpriseMap({ sites, selectedSiteId, onSelectSite }) {
           onClick={() => setRecenter((n) => n + 1)}
           className="rounded-lg border-2 border-accent-amber bg-surface-elevated px-5 py-2 text-sm font-bold text-accent-amber shadow-md transition hover:bg-accent-amber hover:text-slate-950 active:scale-95"
         >
-          Recenter Map
+          {t("enterprise.map.recenter")}
         </button>
       </div>
     </div>

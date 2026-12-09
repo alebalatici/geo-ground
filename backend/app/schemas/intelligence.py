@@ -1,11 +1,27 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 """
 Pydantic v2 schemas for the GeoGround Gemini Executive & Assistant layer.
 """
+
+SUPPORTED_LANGUAGES: tuple[str, ...] = ("en", "ro")
+DEFAULT_LANGUAGE = "en"
+
+
+def normalize_language(value: object) -> str:
+    """
+    Map any incoming language value to a supported code ("en" / "ro").
+    Unknown, empty or regional variants fall back gracefully, so older clients
+    (or "ro-RO", "EN") never get a 422 because of the language field.
+    """
+    if not isinstance(value, str):
+        return DEFAULT_LANGUAGE
+    code = value.strip().lower().replace("_", "-").split("-")[0]
+    return code if code in SUPPORTED_LANGUAGES else DEFAULT_LANGUAGE
+
 class TelemetryContextPayload(BaseModel):
     """
     Structured mathematical telemetry extracted from PostGIS & AlertEngine.
@@ -66,6 +82,7 @@ class ExecutiveSummaryResponse(BaseModel):
     key_signals: list[str] = Field(default_factory=list)
     provider_used: str
     generated_at: datetime
+    language: str = DEFAULT_LANGUAGE
 
 
 class ChatTurn(BaseModel):
@@ -96,6 +113,18 @@ class SiteChatRequest(BaseModel):
         max_length=10,
         description="Recent conversation turns for contextual continuity.",
     )
+    language: str = Field(
+        default=DEFAULT_LANGUAGE,
+        description=(
+            "Active UI language ('en' or 'ro'). Used as the default reply language; "
+            "a message clearly written in the other language overrides it."
+        ),
+    )
+
+    @field_validator("language", mode="before")
+    @classmethod
+    def _normalize_language(cls, value: object) -> str:
+        return normalize_language(value)
 
 
 class SiteChatResponse(BaseModel):
@@ -105,4 +134,8 @@ class SiteChatResponse(BaseModel):
     site_id: str
     reply: str
     referenced_metrics: dict[str, float | str | None] = Field(default_factory=dict)
-    provider_used: str
+    provider_used: str
+    language: str = Field(
+        default=DEFAULT_LANGUAGE,
+        description="Language the reply was generated in ('en' or 'ro').",
+    )

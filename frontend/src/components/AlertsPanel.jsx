@@ -1,10 +1,11 @@
-import React from "react";
+import { useLanguage } from "../context/LanguageContext.jsx";
 
 export default function AlertsPanel({ site, loading }) {
+  const { t } = useLanguage();
   if (loading) {
     return (
       <div className="rounded-xl border border-border-subtle bg-surface-card p-4 text-xs text-text-muted">
-        Loading site alerts...
+        {t("alerts.loading")}
       </div>
     );
   }
@@ -12,7 +13,7 @@ export default function AlertsPanel({ site, loading }) {
   if (!site) {
     return (
       <div className="rounded-xl border border-border-subtle bg-surface-card p-4 text-xs text-text-muted">
-        Select a parcel on the map to inspect active alerts.
+        {t("alerts.empty")}
       </div>
     );
   }
@@ -23,17 +24,17 @@ export default function AlertsPanel({ site, loading }) {
     <div className="rounded-xl border border-border-subtle bg-surface-card p-4">
       <div className="flex items-center justify-between border-b border-border-subtle pb-3">
         <h2 className="text-sm font-semibold text-text-primary">
-          Site Alerts &amp; Signal Detection
+          {t("alerts.title")}
         </h2>
         <span className="rounded-md border border-border-subtle bg-surface-base px-2 py-0.5 text-[11px] text-text-muted">
-          {alerts.length} {alerts.length === 1 ? "Alert" : "Alerts"}
+          {t(alerts.length === 1 ? "alerts.countOne" : "alerts.countOther", { count: alerts.length })}
         </span>
       </div>
 
       <div className="mt-3 space-y-2.5">
         {alerts.length === 0 ? (
           <p className="py-2 text-xs text-text-muted">
-            No physical anomalies or construction alerts detected for this site.
+            {t("alerts.none")}
           </p>
         ) : (
           alerts.map((alert) => (
@@ -54,14 +55,12 @@ export default function AlertsPanel({ site, loading }) {
 
               <div className="mt-2 flex items-center justify-between text-[11px] text-text-muted">
                 <span>
-                  {alert.confirmed_by_radar
-                    ? "✓ Confirmed by SAR Radar"
-                    : "• Optical Signal Only"}
+                  {t(alert.confirmed_by_radar ? "alerts.confirmedBySar" : "alerts.opticalOnly")}
                 </span>
                 <span>
                   {alert.duration_months
-                    ? `${alert.duration_months} months active`
-                    : "Recently detected"}
+                    ? t("alerts.monthsActive", { count: alert.duration_months })
+                    : t("alerts.recentlyDetected")}
                 </span>
               </div>
             </div>

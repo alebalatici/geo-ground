@@ -15,13 +15,14 @@ import DrawSiteLayer from "./map/DrawSiteLayer";
 import NewSiteForm from "./map/NewSiteForm";
 import MapScrollGuard from "./map/MapScrollGuard";
 import { ringToLatLngs } from "../utils/geo";
+import { useLanguage } from "../context/LanguageContext.jsx";
 
 const DEFAULT_CENTER = [45.9432, 24.9668];
 const DEFAULT_ZOOM = 7;
 
 const BASE_LAYERS = [
   {
-    name: "Streets",
+    id: "streets",
     url: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
     attribution:
       '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
@@ -31,14 +32,14 @@ const BASE_LAYERS = [
     themed: true,
   },
   {
-    name: "Satellite",
+    id: "satellite",
     url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
     attribution:
       "Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community",
     maxZoom: 19,
   },
   {
-    name: "Terrain",
+    id: "terrain",
     url: "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
     attribution:
       'Map data: &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, SRTM | Map style: &copy; <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA)',
@@ -51,11 +52,8 @@ const SITE_COLORS = {
   amber: "#c98a2b",
 };
 
-const SATELLITE_LAYERS = [
-  { id: "ndvi", name: "Vegetation (NDVI)" },
-  { id: "sar", name: "Radar (SAR)" },
-  { id: "lst", name: "Surface heat (LST)" },
-];
+// Display names come from translations (map.layers.<id>).
+const SATELLITE_LAYERS = [{ id: "ndvi" }, { id: "sar" }, { id: "lst" }];
 
 const SATELLITE_OPACITY = 0.7;
 const SATELLITE_Z_INDEX = 100;
@@ -70,8 +68,9 @@ function OverlayWatcher({ onToggle }) {
 }
 
 function SatelliteLegendRow({ layer, data }) {
+  const { t } = useLanguage();
   if (!data || data.status === "loading") {
-    return <p className="map-legend-note">{layer.name}: loading…</p>;
+    return <p className="map-legend-note">{t("map.layerLoading", { layer: layer.name })}</p>;
   }
 
   if (data.status === "error") {
@@ -159,6 +158,8 @@ export default function MapPanel({
   onSiteCreated,
 }) {
   const containerRef = useRef(null);
+  const { language, t } = useLanguage();
+  const satelliteLayers = SATELLITE_LAYERS.map((layer) => ({ ...layer, name: t(`map.layers.${layer.id}`) }));
   const [drawing, setDrawing] = useState(false);
   const [drawPoints, setDrawPoints] = useState([]);
   const [formOpen, setFormOpen] = useState(false);
@@ -184,16 +185,27 @@ export default function MapPanel({
     stopDrawing();
     onSiteCreated?.(site);
   };
-  const [activeLayerIds, setActiveLayerIds] = useState([]);
+  // Leaflet's layer control is rebuilt when the language changes (its labels are
+  // set once on mount), which unchecks every overlay. The active overlays are
+  // therefore remembered per language, so a switch starts from a clean state.
+  const [overlayState, setOverlayState] = useState({ language, ids: [] });
+  const activeLayerIds = useMemo(
+    () => (overlayState.language === language ? overlayState.ids : []),
+    [overlayState, language],
+  );
   const [layerData, setLayerData] = useState({});
 
   const toggleOverlay = (name, isOn) => {
-    const layer = SATELLITE_LAYERS.find((item) => item.name === name);
+    const layer = satelliteLayers.find((item) => item.name === name);
     if (!layer) return;
 
-    setActiveLayerIds((previous) =>
-      isOn ? [...previous, layer.id] : previous.filter((id) => id !== layer.id),
-    );
+    setOverlayState((previous) => {
+      const ids = previous.language === language ? previous.ids : [];
+      return {
+        language,
+        ids: isOn ? [...ids.filter((id) => id !== layer.id), layer.id] : ids.filter((id) => id !== layer.id),
+      };
+    });
   };
 
   useEffect(() => {
@@ -269,9 +281,9 @@ export default function MapPanel({
             onAddPoint={(point) => setDrawPoints((previous) => [...previous, point])}
           />
 
-          <LayersControl position="topright">
+          <LayersControl key={language} position="topright">
             {BASE_LAYERS.map((layer, index) => (
-              <LayersControl.BaseLayer key={layer.name} name={layer.name} checked={index === 0}>
+              <LayersControl.BaseLayer key={layer.id} name={t(`map.baseLayers.${layer.id}`)} checked={index === 0}>
                 <TileLayer
                   url={layer.url}
                   attribution={layer.attribution}
@@ -281,7 +293,7 @@ export default function MapPanel({
               </LayersControl.BaseLayer>
             ))}
 
-            {SATELLITE_LAYERS.map((layer) => {
+            {satelliteLayers.map((layer) => {
               const tileUrl = layerData[layer.id]?.result?.tile_url;
 
               return (
@@ -301,7 +313,7 @@ export default function MapPanel({
               );
             })}
 
-            <LayersControl.Overlay name="Monitored sites" checked>
+            <LayersControl.Overlay name={t("map.monitoredSites")} checked>
               <LayerGroup>
                 {parsedSites.map((site) => {
                   const isAmber = site.status === "amber";
@@ -326,7 +338,7 @@ export default function MapPanel({
                       <Popup>
                         <div className="text-slate-900">
                           <p className="font-semibold">{site.name}</p>
-                          <p className="text-xs">Status: {site.status || "green"}</p>
+                          <p className="text-xs">{t("map.popupStatus", { status: site.status || "green" })}</p>
                         </div>
                       </Popup>
                     </Polygon>
@@ -340,14 +352,14 @@ export default function MapPanel({
         <div className="map-draw-bar">
           {!drawing && !formOpen && (
             <button type="button" className="map-tool-button map-tool-button-primary" onClick={startDrawing}>
-              Draw a site
+              {t("map.drawSite")}
             </button>
           )}
 
           {drawing && (
             <>
               <span className="map-draw-hint">
-                Click on the map to add corners · {drawPoints.length} added
+                {t("map.drawHint", { count: drawPoints.length })}
               </span>
               <button
                 type="button"
@@ -355,10 +367,10 @@ export default function MapPanel({
                 onClick={() => setDrawPoints((previous) => previous.slice(0, -1))}
                 disabled={drawPoints.length === 0}
               >
-                Undo
+                {t("map.undo")}
               </button>
               <button type="button" className="map-tool-button" onClick={stopDrawing}>
-                Cancel
+                {t("map.cancel")}
               </button>
               <button
                 type="button"
@@ -366,7 +378,7 @@ export default function MapPanel({
                 onClick={finishDrawing}
                 disabled={drawPoints.length < 3}
               >
-                Finish
+                {t("map.finish")}
               </button>
             </>
           )}
@@ -377,23 +389,23 @@ export default function MapPanel({
         <button
           type="button"
           onClick={() => onRecenter?.()}
-          title="Recenter map on selected site"
+          title={t("map.recenterTitle")}
           className="gg-btn gg-map__recenter"
         >
-          Recenter
+          {t("map.recenter")}
         </button>
 
         <div className="map-legend">
-          <p className="map-legend-title">Site status</p>
+          <p className="map-legend-title">{t("map.legendTitle")}</p>
           <p className="map-legend-row">
             <span className="map-legend-swatch" style={{ backgroundColor: SITE_COLORS.green }} />
-            Stable
+            {t("map.legendStable")}
           </p>
           <p className="map-legend-row">
             <span className="map-legend-swatch" style={{ backgroundColor: SITE_COLORS.amber }} />
-            Change detected
+            {t("map.legendChange")}
           </p>
-          {SATELLITE_LAYERS.filter((layer) => activeLayerIds.includes(layer.id)).map((layer) => (
+          {satelliteLayers.filter((layer) => activeLayerIds.includes(layer.id)).map((layer) => (
             <SatelliteLegendRow key={layer.id} layer={layer} data={layerData[layer.id]} />
           ))}
         </div>

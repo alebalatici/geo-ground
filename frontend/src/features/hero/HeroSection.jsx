@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { HERO_CONTENT } from '../../config/appContent.js';
+import { useLanguage } from '../../context/LanguageContext.jsx';
 import { Link } from 'react-router-dom';
 import { scrollToSection } from '../../utils/scrollHelpers.js';
 import TextReveal from '../../components/motion/TextReveal.jsx';
@@ -13,7 +13,8 @@ function handleSectionClick(event, targetId) {
 }
 
 export default function HeroSection({ missionHref, primaryLabel, primaryTargetId }) {
-  const { eyebrow, title, headline, description, primaryButton, secondaryButton } = HERO_CONTENT;
+  const { t } = useLanguage();
+  const { eyebrow, title, headline, description, primaryButton, secondaryButton } = t('hero');
   const resolvedPrimaryTarget = primaryTargetId || primaryButton.targetId;
   // The colour sweep runs once; afterwards the title goes back to a plain
   // theme colour (no clipped gradient left behind on the text).
@@ -34,7 +35,7 @@ export default function HeroSection({ missionHref, primaryLabel, primaryTargetId
         >
           {title}
         </h1>
-        <TextReveal as="p" className="hero__headline" text={headline} delay={320} step={30} />
+        <TextReveal key={headline} as="p" className="hero__headline" text={headline} delay={320} step={30} />
         <p className="hero__description hero__intro hero__intro--description">{description}</p>
 
         <div className="hero__actions hero__intro hero__intro--actions">

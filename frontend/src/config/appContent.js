@@ -16,6 +16,9 @@
  *   {year} or {minLength}. The website replaces it with the real value.
  *   Keep the placeholder exactly as written, but you may move it inside the
  *   sentence.
+ * - These are the ENGLISH texts. Their Romanian versions (and all other UI
+ *   labels in both languages) live in src/i18n/translations.js; when you
+ *   change a text here, update its Romanian twin there too.
  * - Sensor names and descriptions are not here: see satelliteConfig.js.
  * - Colours are not here: see src/styles/themes.css.
  *

@@ -1,4 +1,4 @@
-import { HEADER_CONTENT } from '../../config/appContent.js';
+import { useLanguage } from '../../context/LanguageContext.jsx';
 import { useTheme } from '../../context/ThemeContext.jsx';
 
 function SunIcon() {
@@ -22,8 +22,9 @@ function MoonIcon() {
 
 export default function ThemeToggleButton() {
   const { theme, toggleTheme } = useTheme();
+  const { t } = useLanguage();
   const isDark = theme === 'dark';
-  const { ariaLabel, switchToLightTooltip, switchToDarkTooltip } = HEADER_CONTENT.themeToggle;
+  const { ariaLabel, switchToLightTooltip, switchToDarkTooltip } = t('header.themeToggle');
   const tooltip = isDark ? switchToLightTooltip : switchToDarkTooltip;
 
   return (

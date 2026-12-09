@@ -5,11 +5,18 @@ import {
   updateMemberRole,
   removeMember,
 } from "../../api/enterpriseApi.js";
+import { useLanguage } from "../../context/LanguageContext.jsx";
 
 const ROLES = ["owner", "admin", "analyst", "viewer"];
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function TeamTab() {
+  const { t } = useLanguage();
+  const roleLabel = (r) => t(`enterprise.team.roles.${r}`);
+  const statusLabel = (s) => {
+    const label = t(`enterprise.team.statuses.${s}`);
+    return label.startsWith("enterprise.") ? s : label;
+  };
   const [team, setTeam] = useState(null);
   const [email, setEmail] = useState("");
   const [role, setRole] = useState("analyst");
@@ -28,7 +35,7 @@ export default function TeamTab() {
   async function handleInvite(e) {
     e.preventDefault();
     if (!EMAIL_PATTERN.test(email.trim())) {
-      setError("Please enter a valid email address.");
+      setError("enterprise.team.invalidEmail");
       return;
     }
     setError("");
@@ -54,16 +61,16 @@ export default function TeamTab() {
         className="flex flex-wrap items-end gap-2 rounded-lg border border-border-subtle bg-surface-elevated p-4"
       >
         <label className="flex-1 text-xs text-text-muted">
-          Invite by email
+          {t("enterprise.team.inviteLabel")}
           <input
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="name@company.com"
+            placeholder={t("enterprise.team.emailPlaceholder")}
             className="mt-1 w-full rounded border border-border-subtle bg-surface-base px-3 py-2 text-xs text-text-primary placeholder:text-text-muted focus:border-accent-amber focus:outline-none"
           />
         </label>
         <label className="text-xs text-text-muted">
-          Role
+          {t("enterprise.team.role")}
           <select
             value={role}
             onChange={(e) => setRole(e.target.value)}
@@ -71,7 +78,7 @@ export default function TeamTab() {
           >
             {ROLES.filter((r) => r !== "owner").map((r) => (
               <option key={r} value={r}>
-                {r}
+                {roleLabel(r)}
               </option>
             ))}
           </select>
@@ -80,26 +87,26 @@ export default function TeamTab() {
           type="submit"
           className="rounded-lg border border-accent-amber bg-surface-elevated px-4 py-2 text-xs font-bold text-accent-amber transition hover:bg-accent-amber hover:text-slate-950"
         >
-          Send invitation
+          {t("enterprise.team.sendInvite")}
         </button>
-        {error && <p className="w-full text-xs text-status-red">{error}</p>}
+        {error && <p className="w-full text-xs text-status-red">{t(error)}</p>}
       </form>
 
       <div className="rounded-lg border border-border-subtle bg-surface-elevated p-4">
         <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-text-secondary">
-          Team members {team ? `(${team.length})` : ""}
+          {t("enterprise.team.members")} {team ? `(${team.length})` : ""}
         </h3>
         {!team ? (
-          <p className="text-xs text-text-muted">Loading team...</p>
+          <p className="text-xs text-text-muted">{t("enterprise.team.loading")}</p>
         ) : (
           <div className="gg-table-x">
             <table className="w-full text-left text-xs">
               <thead className="border-b border-border-subtle text-text-muted">
                 <tr>
-                  <th className="py-1.5">Name</th>
-                  <th className="py-1.5">Email</th>
-                  <th className="py-1.5">Role</th>
-                  <th className="py-1.5">Status</th>
+                  <th className="py-1.5">{t("enterprise.team.name")}</th>
+                  <th className="py-1.5">{t("enterprise.team.email")}</th>
+                  <th className="py-1.5">{t("enterprise.team.role")}</th>
+                  <th className="py-1.5">{t("enterprise.team.status")}</th>
                   <th className="py-1.5" />
                 </tr>
               </thead>
@@ -110,7 +117,7 @@ export default function TeamTab() {
                     <td className="py-2 font-mono">{m.email}</td>
                     <td className="py-2">
                       {m.role === "owner" ? (
-                        <span className="font-mono text-accent-amber">owner</span>
+                        <span className="font-mono text-accent-amber">{roleLabel("owner")}</span>
                       ) : (
                         <select
                           value={m.role}
@@ -119,7 +126,7 @@ export default function TeamTab() {
                         >
                           {ROLES.filter((r) => r !== "owner").map((r) => (
                             <option key={r} value={r}>
-                              {r}
+                              {roleLabel(r)}
                             </option>
                           ))}
                         </select>
@@ -131,7 +138,7 @@ export default function TeamTab() {
                           m.status === "active" ? "text-status-green" : "text-status-amber"
                         }
                       >
-                        {m.status}
+                        {statusLabel(m.status)}
                       </span>
                     </td>
                     <td className="py-2 text-right">
@@ -141,7 +148,7 @@ export default function TeamTab() {
                           onClick={() => handleRemove(m.id)}
                           className="text-[11px] text-status-red hover:underline"
                         >
-                          Remove
+                          {t("enterprise.team.remove")}
                         </button>
                       )}
                     </td>

@@ -5,12 +5,19 @@
  *   "groq:llama-3.3-70b-versatile"    → "Llama 3.3 · Groq"
  *   "groq"                            → "Groq"
  */
-export function formatAiProvider(provider) {
+const DEFAULT_LABELS = { demo: "Demo data", offline: "Rule-based · Offline" };
+
+/**
+ * @param provider raw `provider_used` value from the backend
+ * @param labels optional translated words for the non-model providers ({ demo, offline })
+ */
+export function formatAiProvider(provider, labels = DEFAULT_LABELS) {
   const raw = String(provider ?? "").trim();
   if (!raw) return "";
+  const { demo, offline } = { ...DEFAULT_LABELS, ...labels };
 
-  if (/mock|demo/i.test(raw)) return "Demo data";
-  if (/offline|rule|deterministic|template|heuristic/i.test(raw)) return "Rule-based · Offline";
+  if (/mock|demo/i.test(raw)) return demo;
+  if (/offline|rule|deterministic|template|heuristic/i.test(raw)) return offline;
 
   // "gemini:gemini-…" — read the model part, after the provider prefix
   const gemini = raw.replace(/^gemini[:/]\s*(?=gemini)/i, "").match(/gemini(?:[-_ ]?(\d+(?:\.\d+)?))?(?:[-_ ]?(flash[-_ ]?lite|flash|pro))?/i);
@@ -28,6 +35,6 @@ export function formatAiProvider(provider) {
   if (llama) return `Llama${llama[1] ? ` ${llama[1]}` : ""}${isGroq || /versatile|instant/i.test(raw) ? " · Groq" : ""}`;
   if (isGroq) return "Groq";
 
-  if (/fallback/i.test(raw)) return "Rule-based · Offline";
+  if (/fallback/i.test(raw)) return offline;
   return raw;
 }
