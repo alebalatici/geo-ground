@@ -7,15 +7,15 @@ import {
   Popup,
   TileLayer,
   useMap,
-  useMapEvents,
 } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
-import { fetchMapLayer } from "../api/endpoints";
 import DrawSiteLayer from "./map/DrawSiteLayer";
 import NewSiteForm from "./map/NewSiteForm";
 import MapScrollGuard from "./map/MapScrollGuard";
 import { ringToLatLngs } from "../utils/geo";
 import { useLanguage } from "../context/LanguageContext.jsx";
+import useSatelliteLayers, { HISTORICAL_LAYER_ID } from "./map/useSatelliteLayers.js";
+import { GeeSourceBadge, SatelliteLegendRow, SatelliteOverlays } from "./map/SatelliteLayers.jsx";
 
 const DEFAULT_CENTER = [45.9432, 24.9668];
 const DEFAULT_ZOOM = 7;
@@ -51,61 +51,6 @@ const SITE_COLORS = {
   green: "#3f8f6b",
   amber: "#c98a2b",
 };
-
-// Display names come from translations (map.layers.<id>).
-const SATELLITE_LAYERS = [{ id: "ndvi" }, { id: "sar" }, { id: "lst" }];
-
-const SATELLITE_OPACITY = 0.7;
-const SATELLITE_Z_INDEX = 100;
-const SLIDER_WAIT_MS = 400;
-
-function OverlayWatcher({ onToggle }) {
-  useMapEvents({
-    overlayadd: (event) => onToggle(event.name, true),
-    overlayremove: (event) => onToggle(event.name, false),
-  });
-  return null;
-}
-
-function SatelliteLegendRow({ layer, data }) {
-  const { t } = useLanguage();
-  if (!data || data.status === "loading") {
-    return <p className="map-legend-note">{t("map.layerLoading", { layer: layer.name })}</p>;
-  }
-
-  if (data.status === "error") {
-    return (
-      <p className="map-legend-note">
-        {layer.name}: {data.error}
-      </p>
-    );
-  }
-
-  const { legend, sensor, year } = data.result;
-  const unit = legend.unit ? ` ${legend.unit}` : "";
-
-  return (
-    <div className="map-legend-scale">
-      <p className="map-legend-scale-title">
-        {legend.label} · {sensor} {year}
-      </p>
-      <span
-        className="map-legend-gradient"
-        style={{ backgroundImage: `linear-gradient(to right, ${legend.palette.join(", ")})` }}
-      />
-      <p className="map-legend-scale-values">
-        <span>
-          {legend.min}
-          {unit}
-        </span>
-        <span>
-          {legend.max}
-          {unit}
-        </span>
-      </p>
-    </div>
-  );
-}
 
 export function MapController({
   containerRef,
@@ -156,10 +101,19 @@ export default function MapPanel({
   onRecenter,
   activeYear,
   onSiteCreated,
+  // "executive": Historical Satellite (GEE) is a locked teaser; "enterprise": fully usable.
+  tier = "executive",
+  onRequestUpgrade,
 }) {
   const containerRef = useRef(null);
   const { language, t } = useLanguage();
-  const satelliteLayers = SATELLITE_LAYERS.map((layer) => ({ ...layer, name: t(`map.layers.${layer.id}`) }));
+  const historicalLocked = tier !== "enterprise";
+  const [activeLayerIds, setActiveLayerIds] = useState([]);
+  // A layer the user turned on while in Enterprise never stays on after switching to Executive.
+  const visibleLayerIds = historicalLocked
+    ? activeLayerIds.filter((id) => id !== HISTORICAL_LAYER_ID)
+    : activeLayerIds;
+  const { layers: satelliteData } = useSatelliteLayers(visibleLayerIds, activeYear);
   const [drawing, setDrawing] = useState(false);
   const [drawPoints, setDrawPoints] = useState([]);
   const [formOpen, setFormOpen] = useState(false);
@@ -185,61 +139,11 @@ export default function MapPanel({
     stopDrawing();
     onSiteCreated?.(site);
   };
-  // Leaflet's layer control is rebuilt when the language changes (its labels are
-  // set once on mount), which unchecks every overlay. The active overlays are
-  // therefore remembered per language, so a switch starts from a clean state.
-  const [overlayState, setOverlayState] = useState({ language, ids: [] });
-  const activeLayerIds = useMemo(
-    () => (overlayState.language === language ? overlayState.ids : []),
-    [overlayState, language],
-  );
-  const [layerData, setLayerData] = useState({});
-
-  const toggleOverlay = (name, isOn) => {
-    const layer = satelliteLayers.find((item) => item.name === name);
-    if (!layer) return;
-
-    setOverlayState((previous) => {
-      const ids = previous.language === language ? previous.ids : [];
-      return {
-        language,
-        ids: isOn ? [...ids.filter((id) => id !== layer.id), layer.id] : ids.filter((id) => id !== layer.id),
-      };
-    });
+  const toggleOverlay = (id, isOn) => {
+    setActiveLayerIds((previous) =>
+      isOn ? [...previous.filter((item) => item !== id), id] : previous.filter((item) => item !== id),
+    );
   };
-
-  useEffect(() => {
-    if (!activeYear || activeLayerIds.length === 0) return;
-
-    let cancelled = false;
-
-    const timer = setTimeout(() => {
-      activeLayerIds.forEach((layerId) => {
-        setLayerData((previous) => ({
-          ...previous,
-          [layerId]: { ...previous[layerId], status: "loading" },
-        }));
-
-        fetchMapLayer(layerId, activeYear)
-          .then((result) => {
-            if (cancelled) return;
-            setLayerData((previous) => ({ ...previous, [layerId]: { status: "ready", result } }));
-          })
-          .catch((err) => {
-            if (cancelled) return;
-            setLayerData((previous) => ({
-              ...previous,
-              [layerId]: { status: "error", error: err.message },
-            }));
-          });
-      });
-    }, SLIDER_WAIT_MS);
-
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [activeLayerIds, activeYear]);
 
   const parsedSites = useMemo(() => {
     if (!Array.isArray(sites)) return [];
@@ -274,7 +178,6 @@ export default function MapPanel({
             allPositions={allPoints}
             recenterSignal={recenterSignal}
           />
-          <OverlayWatcher onToggle={toggleOverlay} />
           <DrawSiteLayer
             active={drawing}
             points={drawPoints}
@@ -292,26 +195,6 @@ export default function MapPanel({
                 />
               </LayersControl.BaseLayer>
             ))}
-
-            {satelliteLayers.map((layer) => {
-              const tileUrl = layerData[layer.id]?.result?.tile_url;
-
-              return (
-                <LayersControl.Overlay key={layer.id} name={layer.name}>
-                  <LayerGroup>
-                    {tileUrl && (
-                      <TileLayer
-                        key={tileUrl}
-                        url={tileUrl}
-                        opacity={SATELLITE_OPACITY}
-                        zIndex={SATELLITE_Z_INDEX}
-                        attribution="Satellite layers &copy; Google Earth Engine, Copernicus, USGS"
-                      />
-                    )}
-                  </LayerGroup>
-                </LayersControl.Overlay>
-              );
-            })}
 
             <LayersControl.Overlay name={t("map.monitoredSites")} checked>
               <LayerGroup>
@@ -347,7 +230,19 @@ export default function MapPanel({
               </LayerGroup>
             </LayersControl.Overlay>
           </LayersControl>
+
+          <SatelliteOverlays
+            activeIds={visibleLayerIds}
+            layers={satelliteData}
+            onToggle={toggleOverlay}
+            historicalLocked={historicalLocked}
+            onLockedClick={() => onRequestUpgrade?.("upgrade")}
+          />
         </MapContainer>
+
+        {visibleLayerIds.includes(HISTORICAL_LAYER_ID) && (
+          <GeeSourceBadge entry={satelliteData[HISTORICAL_LAYER_ID]} pendingYear={activeYear} />
+        )}
 
         <div className="map-draw-bar">
           {!drawing && !formOpen && (
@@ -405,8 +300,8 @@ export default function MapPanel({
             <span className="map-legend-swatch" style={{ backgroundColor: SITE_COLORS.amber }} />
             {t("map.legendChange")}
           </p>
-          {satelliteLayers.filter((layer) => activeLayerIds.includes(layer.id)).map((layer) => (
-            <SatelliteLegendRow key={layer.id} layer={layer} data={layerData[layer.id]} />
+          {visibleLayerIds.map((id) => (
+            <SatelliteLegendRow key={id} id={id} entry={satelliteData[id]} />
           ))}
         </div>
       </div>

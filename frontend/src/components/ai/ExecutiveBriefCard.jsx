@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { fetchExecutiveSummary } from "../../api/intelligenceApi.js";
 import { formatAiProvider } from "../../utils/aiProvider.js";
 import { useLanguage } from "../../context/LanguageContext.jsx";
+import MetricTooltip from "../common/MetricTooltip.jsx";
+import { detectMetric } from "../common/askAi.js";
 
 export default function ExecutiveBriefCard({ siteId }) {
     const { language, t } = useLanguage();
@@ -55,7 +57,7 @@ export default function ExecutiveBriefCard({ siteId }) {
                 </div>
                 {brief && (
                     <div className="gg-brief__meta">
-                        <span className={`gg-chip ${isAmber ? 'gg-chip--amber' : 'gg-chip--green'}`}>{brief.signal_type}</span>
+                        <MetricTooltip metric="signal"><span className={`gg-chip ${isAmber ? 'gg-chip--amber' : 'gg-chip--green'}`}>{brief.signal_type}</span></MetricTooltip>
                         <span className="gg-provider">{formatAiProvider(brief.provider_used, t("provider"))}</span>
                     </div>
                 )}
@@ -81,9 +83,13 @@ export default function ExecutiveBriefCard({ siteId }) {
 
                     {brief.key_signals?.length > 0 && (
                         <div className="gg-brief__signals">
-                            {brief.key_signals.map((badge, idx) => (
-                                <span key={idx} className="gg-chip">{badge}</span>
-                            ))}
+                            {brief.key_signals.map((badge, idx) => {
+                                const metric = detectMetric(badge);
+                                const chip = <span className="gg-chip">{badge}</span>;
+                                return metric
+                                    ? <MetricTooltip key={idx} metric={metric}>{chip}</MetricTooltip>
+                                    : <span key={idx}>{chip}</span>;
+                            })}
                         </div>
                     )}
                 </>

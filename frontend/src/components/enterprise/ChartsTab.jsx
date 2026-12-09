@@ -14,6 +14,7 @@ import {
 } from "recharts";
 import { fetchSiteTimeline } from "../../api/endpoints.js";
 import { useLanguage } from "../../context/LanguageContext.jsx";
+import MetricTooltip from "../common/MetricTooltip.jsx";
 
 const TOOLTIP_STYLE = {
   background: "#0f172a",
@@ -22,11 +23,11 @@ const TOOLTIP_STYLE = {
   fontSize: 11,
 };
 
-function ChartCard({ title, children }) {
+function ChartCard({ title, metric, children }) {
   return (
     <div className="rounded-lg border border-border-subtle bg-surface-elevated p-4">
       <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-text-secondary">
-        {title}
+        {metric ? <MetricTooltip metric={metric}>{title}</MetricTooltip> : title}
       </h3>
       <div className="h-[220px]">{children}</div>
     </div>
@@ -63,14 +64,14 @@ export default function ChartsTab({ site, activeYear }) {
     <div className="space-y-4">
       <div className="grid grid-cols-3 gap-3 text-center text-xs">
         <div className="rounded-lg border border-border-subtle bg-surface-elevated p-3">
-          <p className="text-text-muted">{t("enterprise.charts.ndviChange")}</p>
+          <p className="text-text-muted"><MetricTooltip metric="ndvi">{t("enterprise.charts.ndviChange")}</MetricTooltip></p>
           <p className={`font-mono text-sm font-bold ${ndviDelta < -0.1 ? "text-status-amber" : "text-status-green"}`}>
             {ndviDelta >= 0 ? "+" : ""}
             {ndviDelta.toFixed(2)}
           </p>
         </div>
         <div className="rounded-lg border border-border-subtle bg-surface-elevated p-3">
-          <p className="text-text-muted">{t("enterprise.charts.sarChange")}</p>
+          <p className="text-text-muted"><MetricTooltip metric="sarVv">{t("enterprise.charts.sarChange")}</MetricTooltip></p>
           <p className={`font-mono text-sm font-bold ${sarDelta > 1.5 ? "text-status-amber" : "text-status-green"}`}>
             {sarDelta >= 0 ? "+" : ""}
             {sarDelta.toFixed(1)} dB
@@ -83,7 +84,7 @@ export default function ChartsTab({ site, activeYear }) {
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <ChartCard title={t("enterprise.charts.ndviVsSar")}>
+        <ChartCard title={t("enterprise.charts.ndviVsSar")} metric="ndvi">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={state.points}>
               <CartesianGrid stroke="#334155" strokeDasharray="3 3" />
@@ -99,7 +100,7 @@ export default function ChartsTab({ site, activeYear }) {
           </ResponsiveContainer>
         </ChartCard>
 
-        <ChartCard title={t("enterprise.charts.lst")}>
+        <ChartCard title={t("enterprise.charts.lst")} metric="lst">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={state.points}>
               <CartesianGrid stroke="#334155" strokeDasharray="3 3" />
@@ -112,7 +113,7 @@ export default function ChartsTab({ site, activeYear }) {
           </ResponsiveContainer>
         </ChartCard>
 
-        <ChartCard title={t("enterprise.charts.correlation")}>
+        <ChartCard title={t("enterprise.charts.correlation")} metric="sar">
           <ResponsiveContainer width="100%" height="100%">
             <ScatterChart>
               <CartesianGrid stroke="#334155" strokeDasharray="3 3" />

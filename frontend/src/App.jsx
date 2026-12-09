@@ -86,6 +86,8 @@ function DashboardPage() {
                 recenterSignal={recenterSignal}
                 onRecenter={() => setRecenterSignal((previous) => previous + 1)}
                 onSiteCreated={addSite}
+                tier="executive"
+                onRequestUpgrade={onSignIn}
               />
               {insights}
             </>
@@ -118,6 +120,12 @@ function AppRoutes() {
   const [loadingSites, setLoadingSites] = useState(true);
   const [recenterSignal, setRecenterSignal] = useState(0);
   const [loginOpen, setLoginOpen] = useState(false);
+  // Why the sign-in dialog was opened: null (header button) or "upgrade" (locked Enterprise feature).
+  const [loginReason, setLoginReason] = useState(null);
+  const openLogin = (reason = null) => {
+    setLoginReason(typeof reason === "string" ? reason : null);
+    setLoginOpen(true);
+  };
   const loadedSites = useRef(false);
 
   useEffect(() => {
@@ -150,16 +158,16 @@ function AppRoutes() {
           setSelectedSiteId(site.id);
           setRecenterSignal((previous) => previous + 1);
         },
-        onSignIn: () => setLoginOpen(true),
+        onSignIn: openLogin,
       }}
     >
       <Routes>
-        <Route path="/" element={<LandingPage onSignIn={() => setLoginOpen(true)} />} />
+        <Route path="/" element={<LandingPage onSignIn={() => openLogin()} />} />
         <Route path="/executive" element={<DashboardPage />} />
         <Route path="/enterprise" element={<DashboardPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-      <LoginModal open={loginOpen} onClose={() => setLoginOpen(false)} />
+      <LoginModal open={loginOpen} reason={loginReason} onClose={() => setLoginOpen(false)} />
     </DashboardContext.Provider>
   );
 }

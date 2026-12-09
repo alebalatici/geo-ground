@@ -13,6 +13,7 @@ import {
 import useTimeline from "./useTimeline.js";
 import { analyseSeries, baselineStats } from "../../utils/changeAnalysis.js";
 import { useLanguage } from "../../context/LanguageContext.jsx";
+import MetricTooltip from "../common/MetricTooltip.jsx";
 
 const TOOLTIP_STYLE = { background: "#0f172a", border: "1px solid #334155", borderRadius: 8, fontSize: 11 };
 
@@ -30,11 +31,11 @@ function Step({ n, title, children }) {
   );
 }
 
-function Slider({ label, value, min, max, step, onChange, suffix = "" }) {
+function Slider({ label, metric, value, min, max, step, onChange, suffix = "" }) {
   return (
     <label className="block text-text-muted">
       <span className="flex justify-between">
-        {label}
+        {metric ? <MetricTooltip metric={metric}>{label}</MetricTooltip> : label}
         <span className="font-mono text-text-primary">
           {value}
           {suffix}
@@ -89,8 +90,8 @@ export default function NdviSarWorkflowTab({ site, activeYear }) {
         </Step>
         <Step n={2} title={w("thresholdsTitle")}>
           <div className="space-y-3">
-            <Slider label={w("ndviDrop")} value={ndviDrop} min={0.02} max={0.4} step={0.01} onChange={setNdviDrop} />
-            <Slider label={w("sarRise")} value={sarRise} min={0.5} max={5} step={0.1} onChange={setSarRise} suffix=" dB" />
+            <Slider label={w("ndviDrop")} metric="ndvi" value={ndviDrop} min={0.02} max={0.4} step={0.01} onChange={setNdviDrop} />
+            <Slider label={w("sarRise")} metric="sarVv" value={sarRise} min={0.5} max={5} step={0.1} onChange={setSarRise} suffix=" dB" />
           </div>
         </Step>
         <Step n={3} title={w("resultTitle", { year: current.year })}>
@@ -111,7 +112,7 @@ export default function NdviSarWorkflowTab({ site, activeYear }) {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div className="rounded-lg border border-border-subtle bg-surface-elevated p-4">
           <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-text-secondary">
-            {w("ndviChart")}
+            <MetricTooltip metric="ndvi">{w("ndviChart")}</MetricTooltip>
           </h3>
           <div className="h-[220px]">
             <ResponsiveContainer width="100%" height="100%">
@@ -131,7 +132,7 @@ export default function NdviSarWorkflowTab({ site, activeYear }) {
 
         <div className="rounded-lg border border-border-subtle bg-surface-elevated p-4">
           <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-text-secondary">
-            {w("sarChart")}
+            <MetricTooltip metric="sarVv">{w("sarChart")}</MetricTooltip>
           </h3>
           <div className="h-[220px]">
             <ResponsiveContainer width="100%" height="100%">
@@ -159,8 +160,8 @@ export default function NdviSarWorkflowTab({ site, activeYear }) {
               <thead className="sticky top-0 border-b border-border-subtle bg-surface-elevated text-text-muted">
                 <tr>
                   <th className="py-1">{w("year")}</th>
-                  <th className="py-1">NDVI Δ</th>
-                  <th className="py-1">SAR Δ (dB)</th>
+                  <th className="py-1"><MetricTooltip metric="ndvi">NDVI Δ</MetricTooltip></th>
+                  <th className="py-1"><MetricTooltip metric="sarVv">SAR Δ (dB)</MetricTooltip></th>
                   <th className="py-1">{w("classification")}</th>
                 </tr>
               </thead>

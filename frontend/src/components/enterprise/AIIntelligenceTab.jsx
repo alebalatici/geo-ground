@@ -2,6 +2,8 @@ import { useState } from "react";
 import ExecutiveBriefCard from "../ai/ExecutiveBriefCard";
 import { sendSiteChatMessage } from "../../api/intelligenceApi.js";
 import { useLanguage } from "../../context/LanguageContext.jsx";
+import MetricTooltip from "../common/MetricTooltip.jsx";
+import { detectMetric } from "../common/askAi.js";
 
 // Titles and prompts come from translations (enterprise.ai.analyses.<id>), so the
 // prompt itself is written in the active language and the AI answers in it.
@@ -53,7 +55,9 @@ export default function AIIntelligenceTab({ site, activeYear, registry }) {
             return (
               <div key={a.id} className="flex flex-col gap-2 rounded-lg border border-border-subtle bg-surface-base p-3 text-xs">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="font-semibold text-text-primary">{a.title}</p>
+                  <p className="font-semibold text-text-primary">
+                    {detectMetric(a.title) ? <MetricTooltip metric={detectMetric(a.title)}>{a.title}</MetricTooltip> : a.title}
+                  </p>
                   <button
                     type="button"
                     onClick={() => run(a)}

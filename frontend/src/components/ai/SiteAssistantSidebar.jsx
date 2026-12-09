@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { sendSiteChatMessage } from "../../api/intelligenceApi.js";
 import { formatAiProvider } from "../../utils/aiProvider.js";
 import { useLanguage } from "../../context/LanguageContext.jsx";
+import { ASK_AI_EVENT } from "../common/askAi.js";
 
 export default function SiteAssistantSidebar({ activeSite, activeYear = null }) {
   const { language, t } = useLanguage();
@@ -13,6 +14,10 @@ export default function SiteAssistantSidebar({ activeSite, activeYear = null }) 
   // On larger screens the CSS ignores this state and the panel is always shown.
   const [sheetOpen, setSheetOpen] = useState(false);
   const bodyRef = useRef(null);
+  const asideRef = useRef(null);
+  const inputRef = useRef(null);
+  // Latest send function for the "Ask AI about …" listener, which is registered once.
+  const sendRef = useRef(null);
 
   useEffect(() => {
     if (!sheetOpen) return undefined;
@@ -94,6 +99,30 @@ export default function SiteAssistantSidebar({ activeSite, activeYear = null }) 
     }
   }
 
+  useEffect(() => {
+    sendRef.current = { handleSend, canSend: Boolean(activeSite) && !isSending };
+  });
+
+  // "Ask AI about NDVI" links in metric tooltips: open the panel and send the starter question.
+  useEffect(() => {
+    const handleAskAi = (event) => {
+      const prompt = event.detail?.prompt;
+      if (!prompt) return;
+      setSheetOpen(true);
+      asideRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      const { handleSend: send, canSend } = sendRef.current || {};
+      if (canSend) {
+        send(prompt);
+      } else {
+        // No parcel selected yet (or a reply is on its way): leave the question ready to send.
+        setInput(prompt);
+        window.requestAnimationFrame(() => inputRef.current?.focus());
+      }
+    };
+    window.addEventListener(ASK_AI_EVENT, handleAskAi);
+    return () => window.removeEventListener(ASK_AI_EVENT, handleAskAi);
+  }, []);
+
   function handleSubmit(e) {
     e.preventDefault();
     handleSend(input);
@@ -113,6 +142,7 @@ export default function SiteAssistantSidebar({ activeSite, activeYear = null }) 
     </button>
     {sheetOpen && <div className="gg-assistant-backdrop" onClick={() => setSheetOpen(false)} aria-hidden="true" />}
     <aside
+      ref={asideRef}
       id="gg-site-assistant"
       className={`gg-card gg-assistant${sheetOpen ? " gg-assistant--open" : ""}`}
       aria-label={t("assistant.ariaLabel")}
@@ -208,6 +238,7 @@ export default function SiteAssistantSidebar({ activeSite, activeYear = null }) 
 
         <form onSubmit={handleSubmit} className="gg-ask">
           <input
+            ref={inputRef}
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}

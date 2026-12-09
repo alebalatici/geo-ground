@@ -1,4 +1,5 @@
 import { useLanguage } from "../context/LanguageContext.jsx";
+import MetricTooltip from "./common/MetricTooltip.jsx";
 
 export default function AlertsPanel({ site, loading }) {
   const { t } = useLanguage();
@@ -54,9 +55,9 @@ export default function AlertsPanel({ site, loading }) {
               )}
 
               <div className="mt-2 flex items-center justify-between text-[11px] text-text-muted">
-                <span>
+                <MetricTooltip metric={alert.confirmed_by_radar ? "sar" : "ndvi"}>
                   {t(alert.confirmed_by_radar ? "alerts.confirmedBySar" : "alerts.opticalOnly")}
-                </span>
+                </MetricTooltip>
                 <span>
                   {alert.duration_months
                     ? t("alerts.monthsActive", { count: alert.duration_months })

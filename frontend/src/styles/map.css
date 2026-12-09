@@ -154,9 +154,216 @@
 .map-legend-scale-values {
   display: flex;
   justify-content: space-between;
+  gap: 8px;
   margin-top: 2px;
   font-size: 0.7rem;
   color: var(--text-secondary);
+}
+
+/* Plain-language ends of a scale: value on top, its meaning underneath. */
+.map-legend-scale-values > span {
+  display: flex;
+  flex-direction: column;
+  max-width: 50%;
+}
+
+.map-legend-scale-values strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.map-legend-scale-values small {
+  font-size: 0.66rem;
+  line-height: 1.25;
+}
+
+.map-legend-scale-values__end {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.map-legend-scale-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+
+.map-legend-scale-meta {
+  color: var(--text-secondary);
+}
+
+/* The legend ignores the mouse (the map stays draggable under it), except its info buttons. */
+.map-legend .gg-metric__trigger {
+  pointer-events: auto;
+}
+
+/* --------------------------------------------------------------------------
+   Satellite layers panel (Historical Satellite, NDVI, SAR, LST)
+   -------------------------------------------------------------------------- */
+.gg-sat-panel {
+  min-width: 210px;
+  max-width: 250px;
+  border: var(--border-width, 1px) solid var(--border-subtle);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--bg-surface-elevated) 92%, transparent);
+  backdrop-filter: blur(8px);
+  padding: 6px 8px 8px;
+  color: var(--text-primary);
+  font-family: inherit;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
+}
+
+.gg-sat-panel__head {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  border: 0;
+  background: none;
+  padding: 4px 6px;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.gg-sat-panel__head:focus-visible,
+.gg-sat-row__main:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 1px;
+  border-radius: 8px;
+}
+
+.gg-sat-panel__list {
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gg-sat-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 8px;
+  padding-right: 4px;
+  transition: background-color 0.15s ease;
+}
+
+.gg-sat-row:hover {
+  background: rgb(255 255 255 / 0.06);
+}
+
+.gg-sat-row__main {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+  border: 0;
+  background: none;
+  padding: 4px 6px;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.85rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.gg-sat-row__check {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--accent-primary);
+}
+
+.gg-sat-row__box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  color: var(--text-secondary);
+}
+
+.gg-sat-row--locked .gg-sat-row__name {
+  color: var(--text-secondary);
+}
+
+.gg-sat-badge {
+  border: 1px solid color-mix(in srgb, var(--status-amber) 55%, transparent);
+  border-radius: 999px;
+  background: var(--status-amber-surface, transparent);
+  padding: 1px 7px;
+  color: var(--status-amber);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.gg-sat-row--locked:hover .gg-sat-badge {
+  border-color: var(--status-amber);
+}
+
+.gg-sat-row__spinner {
+  width: 10px;
+  height: 10px;
+  border: 2px solid color-mix(in srgb, var(--accent-primary) 30%, transparent);
+  border-top-color: var(--accent-primary);
+  border-radius: 999px;
+  animation: gg-sat-spin 0.8s linear infinite;
+}
+
+@keyframes gg-sat-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Source / resolution of the historical imagery, e.g. "Sentinel-2 10m · 2023". */
+.gg-gee-badge {
+  position: absolute;
+  top: 54px;
+  left: 50%;
+  z-index: 1000;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 8px;
+  max-width: calc(100% - 140px);
+  transform: translateX(-50%);
+  pointer-events: none;
+  border: var(--border-width, 1px) solid var(--border-subtle);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg-surface-elevated) 92%, transparent);
+  backdrop-filter: blur(8px);
+  padding: 4px 12px;
+  color: var(--text-primary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.72rem;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.3);
+}
+
+.gg-gee-badge__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--accent-primary);
+}
+
+.gg-gee-badge__pending {
+  color: var(--text-secondary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gg-sat-row__spinner { animation-duration: 2.4s; }
+  .gg-map .leaflet-tile-container,
+  .gg-map .leaflet-layer { transition: none !important; }
 }
 
 .map-draw-bar {
@@ -310,6 +517,22 @@
   .leaflet-control-layers-expanded {
     max-height: 60vh;
     overflow-y: auto;
+  }
+
+  .gg-sat-panel {
+    min-width: 0;
+    max-width: 200px;
+  }
+
+  .gg-sat-row__main {
+    font-size: 0.78rem;
+  }
+
+  .gg-gee-badge {
+    top: auto;
+    bottom: 64px;
+    max-width: calc(100% - 24px);
+    font-size: 0.66rem;
   }
 }
 

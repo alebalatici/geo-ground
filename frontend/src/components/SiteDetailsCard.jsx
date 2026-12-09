@@ -1,5 +1,6 @@
 import { getZoning } from "../data/zoningData";
 import { useLanguage } from "../context/LanguageContext.jsx";
+import MetricTooltip from "./common/MetricTooltip.jsx";
 
 export default function SiteDetailsCard({ site, loading }) {
   const { t } = useLanguage();
@@ -10,9 +11,11 @@ export default function SiteDetailsCard({ site, loading }) {
       <div className="gg-card__head">
         <h2 className="gg-card__title">{t("siteDetails.title")}</h2>
         {site && (
-          <span className={`gg-chip ${site.status === "amber" ? "gg-chip--amber" : "gg-chip--green"}`}>
-            {site.latest_alert?.signal_type || site.status || "—"}
-          </span>
+          <MetricTooltip metric="signal">
+            <span className={`gg-chip ${site.status === "amber" ? "gg-chip--amber" : "gg-chip--green"}`}>
+              {site.latest_alert?.signal_type || site.status || "—"}
+            </span>
+          </MetricTooltip>
         )}
       </div>
 
@@ -49,7 +52,9 @@ export default function SiteDetailsCard({ site, loading }) {
                 <div>
                   <p className="gg-alert__title">{alert.title}</p>
                   <p className="gg-muted">
-                    {t(alert.confirmed_by_radar ? "siteDetails.confirmedByRadar" : "siteDetails.unconfirmed")}
+                    <MetricTooltip metric={alert.confirmed_by_radar ? "sar" : "ndvi"}>
+                      {t(alert.confirmed_by_radar ? "siteDetails.confirmedByRadar" : "siteDetails.unconfirmed")}
+                    </MetricTooltip>
                     {alert.duration_months !== null && alert.duration_months !== undefined
                       ? t("siteDetails.monthsActive", { count: alert.duration_months })
                       : ""}

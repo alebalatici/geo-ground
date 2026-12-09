@@ -6,6 +6,8 @@ import MapScrollGuard from "../map/MapScrollGuard.jsx";
 import { ringToLatLngs } from "../../utils/geo";
 import { fetchLandRegistry } from "../../api/enterpriseApi.js";
 import { useLanguage } from "../../context/LanguageContext.jsx";
+import useSatelliteLayers, { HISTORICAL_LAYER_ID } from "../map/useSatelliteLayers.js";
+import { GeeSourceBadge, SatelliteLegendRow, SatelliteOverlays } from "../map/SatelliteLayers.jsx";
 
 const OWNERSHIP_COLOR = {
   private: "#5b7fa6",
@@ -17,7 +19,7 @@ const OWNERSHIP_COLOR = {
 // Labels come from translations (enterprise.ownershipShort.<type>).
 const OWNERSHIP_TYPES = ["private", "state", "municipal", "unknown"];
 
-export default function EnterpriseMap({ sites, selectedSiteId, onSelectSite }) {
+export default function EnterpriseMap({ sites, selectedSiteId, onSelectSite, activeYear }) {
   const containerRef = useRef(null);
   const { language, t } = useLanguage();
   const ownershipLabel = (type) => t(`enterprise.ownershipShort.${type}`);
@@ -26,6 +28,15 @@ export default function EnterpriseMap({ sites, selectedSiteId, onSelectSite }) {
   const [onlyAlerts, setOnlyAlerts] = useState(false);
   const [recenter, setRecenter] = useState(0);
   const [registries, setRegistries] = useState({});
+  // Enterprise: every satellite overlay, Historical Satellite (GEE) included, is unlocked.
+  const [activeLayerIds, setActiveLayerIds] = useState([]);
+  const { layers: satelliteData } = useSatelliteLayers(activeLayerIds, activeYear);
+  const toggleOverlay = (id, isOn) => {
+    setActiveLayerIds((previous) =>
+      isOn ? [...previous.filter((item) => item !== id), id] : previous.filter((item) => item !== id),
+    );
+  };
+  const legendIds = activeLayerIds.filter((id) => id !== HISTORICAL_LAYER_ID);
 
   const siteKey = sites.map((s) => s.id).join("|");
 
@@ -128,6 +139,8 @@ export default function EnterpriseMap({ sites, selectedSiteId, onSelectSite }) {
             </LayersControl.BaseLayer>
           </LayersControl>
 
+          <SatelliteOverlays activeIds={activeLayerIds} layers={satelliteData} onToggle={toggleOverlay} />
+
           <MapController
             containerRef={containerRef}
             selectedPositions={selected?.latLngs}
@@ -161,6 +174,18 @@ export default function EnterpriseMap({ sites, selectedSiteId, onSelectSite }) {
             );
           })}
         </MapContainer>
+
+        {activeLayerIds.includes(HISTORICAL_LAYER_ID) && (
+          <GeeSourceBadge entry={satelliteData[HISTORICAL_LAYER_ID]} pendingYear={activeYear} />
+        )}
+
+        {legendIds.length > 0 && (
+          <div className="map-legend">
+            {legendIds.map((id) => (
+              <SatelliteLegendRow key={id} id={id} entry={satelliteData[id]} />
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2">

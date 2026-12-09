@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { readStore, writeStore } from "../../api/enterpriseMock.js";
 import { useLanguage } from "../../context/LanguageContext.jsx";
+import MetricTooltip from "../common/MetricTooltip.jsx";
 
 const PREFS_KEY = "geoground-alert-prefs";
 
@@ -50,7 +51,7 @@ export default function MonitoringTab({ site, sites, onSelectSite }) {
                 <div key={alert.id || alert.title} className="rounded-lg border border-border-subtle bg-surface-base p-3 text-xs">
                   <p className="font-semibold text-amber-400">{alert.title}</p>
                   <div className="mt-1 flex justify-between text-[11px] text-text-muted">
-                    <span>{t(alert.confirmed_by_radar ? "alerts.confirmedBySar" : "alerts.opticalOnly")}</span>
+                    <MetricTooltip metric={alert.confirmed_by_radar ? "sar" : "ndvi"}>{t(alert.confirmed_by_radar ? "alerts.confirmedBySar" : "alerts.opticalOnly")}</MetricTooltip>
                     <span>{alert.duration_months ? t("alerts.monthsActive", { count: alert.duration_months }) : t("alerts.recentlyDetected")}</span>
                   </div>
                   {alert.detected_at && (

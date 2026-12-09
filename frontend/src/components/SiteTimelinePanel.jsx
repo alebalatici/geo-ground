@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { fetchSiteTimeline } from "../api/endpoints";
 import { useLanguage } from "../context/LanguageContext.jsx";
+import MetricTooltip from "./common/MetricTooltip.jsx";
 
 function fmtNum(val, digits = 2, suffix = "") {
   if (val === null || val === undefined || Number.isNaN(Number(val))) return "—";
@@ -71,15 +72,15 @@ export default function SiteTimelinePanel({ siteId, activeYear, onChangeYear }) 
       ) : summary ? (
         <div className="gg-rows">
           <div className="gg-row">
-            <span>NDVI</span>
+            <MetricTooltip metric="ndvi">NDVI</MetricTooltip>
             <span>{fmtNum(summary.ndvi, 3)}</span>
           </div>
           <div className="gg-row">
-            <span>SAR VV</span>
+            <MetricTooltip metric="sarVv">SAR VV</MetricTooltip>
             <span>{fmtNum(summary.sar, 2, " dB")}</span>
           </div>
           <div className="gg-row">
-            <span>LST</span>
+            <MetricTooltip metric="lst">LST</MetricTooltip>
             <span>{fmtNum(summary.lst, 1, " °C")}</span>
           </div>
         </div>

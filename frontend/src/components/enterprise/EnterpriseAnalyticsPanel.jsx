@@ -9,6 +9,7 @@ import TeamTab from "./TeamTab.jsx";
 import ExportTab from "./ExportTab.jsx";
 import MapPanel from "../MapPanel";
 import { useLanguage } from "../../context/LanguageContext.jsx";
+import MetricTooltip from "../common/MetricTooltip.jsx";
 
 // Tab labels come from translations (enterprise.tabs.<id>).
 const TABS = ["overview", "map", "charts", "land", "authorities", "team", "export"];
@@ -75,6 +76,7 @@ export default function EnterpriseAnalyticsPanel({
         onSelectSite={onSelectSite}
         recenterSignal={recenterSignal}
         onRecenter={onRecenter}
+        tier="enterprise"
       />
       {insights}
       <div className="gg-card gg-enterprise-head">
@@ -109,7 +111,7 @@ export default function EnterpriseAnalyticsPanel({
             <div className="gg-rows">
               <div className="gg-row"><span>{t("enterprise.overview.totalArea")}</span><span>{formatAreaM2(site.area_m2)}</span></div>
               <div className="gg-row">
-                <span>{t("enterprise.overview.signalStatus")}</span>
+                <MetricTooltip metric="signal">{t("enterprise.overview.signalStatus")}</MetricTooltip>
                 <span className={`gg-chip ${site.status === "amber" ? "gg-chip--amber" : "gg-chip--green"}`}>
                   {site.status?.toUpperCase() || "STABLE"}
                 </span>
@@ -148,7 +150,7 @@ export default function EnterpriseAnalyticsPanel({
       )}
 
       {tab === "map" && (
-        <EnterpriseMap sites={mapSites} selectedSiteId={site.id} onSelectSite={onSelectSite} />
+        <EnterpriseMap sites={mapSites} selectedSiteId={site.id} onSelectSite={onSelectSite} activeYear={activeYear} />
       )}
       {tab === "charts" && <ChartsTab site={site} activeYear={activeYear} />}
       {tab === "land" && (

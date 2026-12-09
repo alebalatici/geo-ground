@@ -150,8 +150,9 @@ class MapLayerTileResponse(BaseModel):
     """
     Tile URL of a satellite map layer for one year of the timeline.
     """
-    layer: Literal["ndvi", "sar", "lst"]
+    layer: Literal["ndvi", "sar", "lst", "true_color"]
     year: int
     sensor: str
+    resolution_m: int | None = Field(None, description="Ground size of one pixel in metres (10 or 30).")
     tile_url: str = Field(..., description="Leaflet tile template with {z}/{x}/{y}.")
     legend: MapLayerLegend

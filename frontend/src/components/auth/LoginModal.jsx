@@ -20,7 +20,7 @@ function validate(email, password) {
   return errors;
 }
 
-export default function LoginModal({ open, onClose }) {
+export default function LoginModal({ open, onClose, reason = null }) {
   const { t } = useLanguage();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -109,6 +109,7 @@ export default function LoginModal({ open, onClose }) {
         <p className="login-dialog__eyebrow">{t('auth.eyebrow')}</p>
         <h2 id="login-title">{t('auth.title')}</h2>
         <p id="login-description" className="login-dialog__description">{t('auth.description')}</p>
+        {reason === 'upgrade' && <div className="login-preview-notice login-upgrade-notice" role="status">{t('auth.upgradeNotice')}</div>}
         <div className="login-preview-notice" role="status">{t('auth.previewNotice')}</div>
         <form className="login-form" onSubmit={handleSubmit} noValidate>
           <div className="login-field"><label htmlFor="login-email">{t('auth.emailLabel')}</label><input ref={emailRef} id="login-email" type="email" autoComplete="username" placeholder={t('auth.emailPlaceholder')} value={email} onChange={(event) => { setEmail(event.target.value); setErrors((current) => ({ ...current, email: '' })); }} aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? 'login-email-error' : undefined} />{errors.email && <span className="login-field__error" id="login-email-error">{t(errors.email)}</span>}</div>

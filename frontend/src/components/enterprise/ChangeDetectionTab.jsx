@@ -13,6 +13,7 @@ import {
 import useTimeline from "./useTimeline.js";
 import { analyseSeries, baselineStats, classifyChange, DEFAULT_THRESHOLDS } from "../../utils/changeAnalysis.js";
 import { useLanguage } from "../../context/LanguageContext.jsx";
+import MetricTooltip from "../common/MetricTooltip.jsx";
 
 const LEVEL_CLS = {
   high: "border-red-500/40 bg-red-500/10 text-red-300",
@@ -21,12 +22,12 @@ const LEVEL_CLS = {
 };
 const TOOLTIP_STYLE = { background: "#0f172a", border: "1px solid #334155", borderRadius: 8, fontSize: 11 };
 
-function Metric({ label, from, to, unit = "", digits = 2, badWhen }) {
+function Metric({ label, metric, from, to, unit = "", digits = 2, badWhen }) {
   const delta = to - from;
   const bad = badWhen === "down" ? delta < 0 : delta > 0;
   return (
     <div className="rounded-lg border border-border-subtle bg-surface-elevated p-3 text-xs">
-      <p className="text-text-muted">{label}</p>
+      <p className="text-text-muted">{metric ? <MetricTooltip metric={metric}>{label}</MetricTooltip> : label}</p>
       <p className="mt-1 font-mono text-text-secondary">
         {from.toFixed(digits)} → <span className="text-text-primary">{to.toFixed(digits)}</span>
         {unit}
@@ -81,13 +82,15 @@ export default function ChangeDetectionTab({ site, activeYear }) {
         </div>
 
         <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <Metric label={c("ndvi")} from={a.ndvi} to={b.ndvi} badWhen="down" />
-          <Metric label={c("sar")} from={a.sar_db} to={b.sar_db} unit=" dB" digits={1} badWhen="up" />
-          <Metric label={c("lst")} from={a.lst_c} to={b.lst_c} unit=" °C" digits={1} badWhen="up" />
+          <Metric label={c("ndvi")} metric="ndvi" from={a.ndvi} to={b.ndvi} badWhen="down" />
+          <Metric label={c("sar")} metric="sarVv" from={a.sar_db} to={b.sar_db} unit=" dB" digits={1} badWhen="up" />
+          <Metric label={c("lst")} metric="lst" from={a.lst_c} to={b.lst_c} unit=" °C" digits={1} badWhen="up" />
         </div>
 
         <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-          <span className={`rounded border px-2 py-0.5 font-semibold ${LEVEL_CLS[cls.level]}`}>{t(`analysis.${cls.key}.label`)}</span>
+          <MetricTooltip metric="signal">
+            <span className={`rounded border px-2 py-0.5 font-semibold ${LEVEL_CLS[cls.level]}`}>{t(`analysis.${cls.key}.label`)}</span>
+          </MetricTooltip>
           <span className="text-text-muted">{t(`analysis.${cls.key}.agreement`)}</span>
         </div>
       </div>

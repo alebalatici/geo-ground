@@ -122,6 +122,8 @@ const en = {
     title: 'Welcome to GeoGround',
     description: 'Sign in to access your geospatial intelligence workspace.',
     previewNotice: 'Sign-in is unavailable in this preview.',
+    upgradeNotice:
+      'Historical Satellite (GEE) imagery from 2000 to 2026 is part of the Enterprise plan. Sign in with an Enterprise account to unlock it.',
     emailLabel: 'Email address',
     emailPlaceholder: 'name@company.com',
     passwordLabel: 'Password',
@@ -164,7 +166,31 @@ const en = {
 
   map: {
     baseLayers: { streets: 'Streets', satellite: 'Satellite', terrain: 'Terrain' },
-    layers: { ndvi: 'Vegetation (NDVI)', sar: 'Radar (SAR)', lst: 'Surface heat (LST)' },
+    layers: {
+      historical: 'Historical Satellite (GEE)',
+      ndvi: 'Vegetation (NDVI)',
+      sar: 'Radar (SAR)',
+      lst: 'Surface heat (LST)',
+    },
+    satellitePanel: {
+      title: 'Satellite layers',
+      ariaLabel: 'Satellite map layers',
+      upgradeBadge: 'Upgrade to Enterprise',
+      lockedHint: 'Historical Satellite (GEE) is an Enterprise feature. Sign in to unlock it.',
+    },
+    sourceBadge: '{sensor} {resolution}m · {year}',
+    sourceBadgeLoading: 'Loading {year} imagery…',
+    sourceBadgeAriaLabel: 'Historical image source and resolution',
+    layerErrors: {
+      noImages: 'no images for {year}',
+      notConnected: 'Earth Engine not connected',
+      failed: 'layer could not be loaded',
+    },
+    legendScale: {
+      ndvi: { low: 'Bare soil / Concrete', high: 'Dense vegetation' },
+      sar: { low: 'Flat / Open land', high: 'Buildings / Structures' },
+      lst: { low: 'Cool / Green area', high: 'Heat island / Asphalt' },
+    },
     monitoredSites: 'Monitored sites',
     layerLoading: '{layer}: loading…',
     drawSite: 'Draw a site',
@@ -206,6 +232,64 @@ const en = {
   timeline: {
     label: 'Timeline',
     ariaLabel: 'Focus year',
+  },
+
+  metrics: {
+    whatLabel: 'What it is',
+    readLabel: 'How to read it',
+    triggerAriaLabel: 'What does {metric} mean?',
+    askAi: 'Ask AI about {metric}',
+    askPrompt: 'What is {metric}?',
+    historical: {
+      name: 'Historical Satellite (GEE)',
+      what: 'Real-colour satellite photos of the land for any year from 2000 to 2026, as you would see it from a plane.',
+      read:
+        'Move the timeline to compare years: new roofs, roads or cleared land appear as grey, white or brown patches ' +
+        'where green used to be. 2000–2014 images come from Landsat (30 m per pixel, whole parcels); ' +
+        '2015–2026 images come from Sentinel-2 (10 m per pixel, finer detail).',
+    },
+    ndvi: {
+      name: 'NDVI',
+      what: 'A score from satellite images that shows how much living green vegetation covers the land.',
+      read:
+        'Near 0 means bare soil, concrete or roofs; above 0.5 means dense, healthy greenery. ' +
+        'A drop of more than about 0.1–0.15 compared with previous years often signals land clearing or construction.',
+    },
+    sar: {
+      name: 'SAR',
+      what: 'Satellite radar that sees through clouds and at night, measuring how strongly the ground bounces the signal back.',
+      read:
+        'Around -20 dB means flat, open land such as fields or water; closer to 0 dB means buildings, metal and structures. ' +
+        'A rise of 2–3 dB or more usually means new structures or construction machinery on site.',
+    },
+    sarVv: {
+      name: 'SAR VV',
+      what: 'The radar channel most sensitive to walls, roofs and other hard, upright surfaces.',
+      read:
+        'Low values (about -20 dB) mean open, flat land; high values (near 0 dB) mean buildings. ' +
+        'A steady rise of 2–3 dB is a strong sign that something is being built.',
+    },
+    sarVh: {
+      name: 'SAR VH',
+      what: 'The radar channel most sensitive to the volume of plants, such as crops, bushes and trees.',
+      read:
+        'Higher values mean more vegetation structure. A sharp drop in VH together with a rise in VV ' +
+        'suggests vegetation was replaced by buildings.',
+    },
+    lst: {
+      name: 'LST',
+      what: 'Land surface temperature: how hot the ground itself gets in summer, measured by satellite heat sensors.',
+      read:
+        'Around 15–25 °C means cool, shaded or green areas; 35–45 °C means heat islands such as asphalt, roofs or bare soil. ' +
+        'A summer rise of several degrees over the years often follows paving or building.',
+    },
+    signal: {
+      name: 'Change signal',
+      what: 'A simple flag that combines vegetation (NDVI) and radar (SAR) changes into one status for the parcel.',
+      read:
+        'Green means no change above the thresholds. Amber means vegetation dropped or radar rose enough ' +
+        'to suggest clearing or construction; it is strongest when optical and radar agree.',
+    },
   },
 
   siteDetails: {
@@ -667,6 +751,8 @@ const ro = {
     title: 'Bine ai venit în GeoGround',
     description: 'Autentifică-te pentru a accesa spațiul tău de lucru geospațial.',
     previewNotice: 'Autentificarea nu este disponibilă în această versiune preview.',
+    upgradeNotice:
+      'Imaginile Satelit istoric (GEE) din 2000 până în 2026 fac parte din planul Enterprise. Autentifică-te cu un cont Enterprise pentru a le debloca.',
     emailLabel: 'Adresă de email',
     emailPlaceholder: 'nume@companie.ro',
     passwordLabel: 'Parolă',
@@ -709,7 +795,31 @@ const ro = {
 
   map: {
     baseLayers: { streets: 'Străzi', satellite: 'Satelit', terrain: 'Relief' },
-    layers: { ndvi: 'Vegetație (NDVI)', sar: 'Radar (SAR)', lst: 'Temperatura solului (LST)' },
+    layers: {
+      historical: 'Satelit istoric (GEE)',
+      ndvi: 'Vegetație (NDVI)',
+      sar: 'Radar (SAR)',
+      lst: 'Temperatura solului (LST)',
+    },
+    satellitePanel: {
+      title: 'Straturi satelitare',
+      ariaLabel: 'Straturi satelitare ale hărții',
+      upgradeBadge: 'Upgrade la Enterprise',
+      lockedHint: 'Satelitul istoric (GEE) este o funcție Enterprise. Autentifică-te pentru a o debloca.',
+    },
+    sourceBadge: '{sensor} {resolution}m · {year}',
+    sourceBadgeLoading: 'Se încarcă imaginile din {year}…',
+    sourceBadgeAriaLabel: 'Sursa și rezoluția imaginii istorice',
+    layerErrors: {
+      noImages: 'nu există imagini pentru {year}',
+      notConnected: 'Earth Engine nu este conectat',
+      failed: 'stratul nu a putut fi încărcat',
+    },
+    legendScale: {
+      ndvi: { low: 'Sol gol / Beton', high: 'Vegetație densă' },
+      sar: { low: 'Teren plat / Liber', high: 'Clădiri / Structuri' },
+      lst: { low: 'Zonă rece / Verde', high: 'Insulă de căldură / Asfalt' },
+    },
     monitoredSites: 'Terenuri monitorizate',
     layerLoading: '{layer}: se încarcă…',
     drawSite: 'Desenează un teren',
@@ -751,6 +861,64 @@ const ro = {
   timeline: {
     label: 'Cronologie',
     ariaLabel: 'Anul analizat',
+  },
+
+  metrics: {
+    whatLabel: 'Ce este',
+    readLabel: 'Cum citești valorile',
+    triggerAriaLabel: 'Ce înseamnă {metric}?',
+    askAi: 'Întreabă AI despre {metric}',
+    askPrompt: 'Ce este {metric}?',
+    historical: {
+      name: 'Satelit istoric (GEE)',
+      what: 'Fotografii din satelit în culori reale ale terenului, pentru orice an din 2000 până în 2026, cum l-ai vedea din avion.',
+      read:
+        'Mută cronologia ca să compari anii: acoperișurile, drumurile noi sau terenul defrișat apar ca pete gri, albe sau maro ' +
+        'acolo unde înainte era verde. Imaginile din 2000–2014 provin de la Landsat (30 m pe pixel, parcele întregi); ' +
+        'cele din 2015–2026 provin de la Sentinel-2 (10 m pe pixel, detalii mai fine).',
+    },
+    ndvi: {
+      name: 'NDVI',
+      what: 'Un scor calculat din imagini satelitare care arată câtă vegetație verde, vie, acoperă terenul.',
+      read:
+        'Aproape de 0 înseamnă sol gol, beton sau acoperișuri; peste 0,5 înseamnă vegetație densă și sănătoasă. ' +
+        'O scădere de peste aproximativ 0,1–0,15 față de anii anteriori semnalează adesea defrișare sau construcții.',
+    },
+    sar: {
+      name: 'SAR',
+      what: 'Radar satelitar care vede prin nori și noaptea, măsurând cât de puternic reflectă solul semnalul înapoi.',
+      read:
+        'În jur de -20 dB înseamnă teren plat și liber, cum ar fi câmpuri sau apă; aproape de 0 dB înseamnă clădiri, metal și structuri. ' +
+        'O creștere de 2–3 dB sau mai mult indică de obicei structuri noi sau utilaje de construcții pe teren.',
+    },
+    sarVv: {
+      name: 'SAR VV',
+      what: 'Canalul radar cel mai sensibil la pereți, acoperișuri și alte suprafețe dure, verticale.',
+      read:
+        'Valorile mici (în jur de -20 dB) înseamnă teren liber, plat; valorile mari (aproape de 0 dB) înseamnă clădiri. ' +
+        'O creștere constantă de 2–3 dB este un semn puternic că se construiește ceva.',
+    },
+    sarVh: {
+      name: 'SAR VH',
+      what: 'Canalul radar cel mai sensibil la volumul plantelor, cum ar fi culturi, tufișuri și copaci.',
+      read:
+        'Valorile mai mari înseamnă mai multă vegetație. O scădere bruscă a VH împreună cu o creștere a VV ' +
+        'sugerează că vegetația a fost înlocuită de clădiri.',
+    },
+    lst: {
+      name: 'LST',
+      what: 'Temperatura suprafeței terenului: cât de cald devine solul vara, măsurată de senzorii termici ai sateliților.',
+      read:
+        'În jur de 15–25 °C înseamnă zone răcoroase, umbrite sau verzi; 35–45 °C înseamnă insule de căldură precum asfalt, acoperișuri sau sol gol. ' +
+        'O creștere de câteva grade vara, de-a lungul anilor, urmează adesea asfaltării sau construcțiilor.',
+    },
+    signal: {
+      name: 'Semnal de schimbare',
+      what: 'Un indicator simplu care combină schimbările de vegetație (NDVI) și radar (SAR) într-o singură stare a parcelei.',
+      read:
+        'Verde înseamnă nicio schimbare peste praguri. Chihlimbar înseamnă că vegetația a scăzut sau radarul a crescut suficient ' +
+        'cât să sugereze defrișare sau construcții; semnalul e cel mai puternic când opticul și radarul concordă.',
+    },
   },
 
   siteDetails: {

@@ -106,17 +106,25 @@ export async function fetchAiSummary(siteId) {
 export async function sendChatMessage(siteId, payload) {
   return apiPost(`/sites/${siteId}/chat`, payload);
 }
+// Thrown errors carry `code` ("noImages" | "notConnected" | "failed") so the UI
+// can show a translated message (map.layerErrors.<code>).
+function mapLayerError(message, code, cause) {
+  const error = new Error(message, { cause });
+  error.code = code;
+  return error;
+}
+
 export async function fetchMapLayer(layerId, year) {
   try {
     return await apiGet(`/map-layers/${layerId}?year=${year}`);
   } catch (err) {
     if (err.message.includes("HTTP 404")) {
-      throw new Error(`No images for ${year}`, { cause: err });
+      throw mapLayerError(`No images for ${year}`, "noImages", err);
     }
     if (err.message.includes("HTTP 503")) {
-      throw new Error("Earth Engine not connected", { cause: err });
+      throw mapLayerError("Earth Engine not connected", "notConnected", err);
     }
-    throw new Error("Layer could not be loaded", { cause: err });
+    throw mapLayerError("Layer could not be loaded", "failed", err);
   }
 }
 
