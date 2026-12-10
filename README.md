@@ -10,6 +10,8 @@ GeoGround tells you what is physically happening on a parcel: whether vegetation
 ![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
 ![PostGIS](https://img.shields.io/badge/PostgreSQL%2016-PostGIS%203.4-4169E1?logo=postgresql&logoColor=white)
 
+## Live site: https://geoground.build-space.workers.dev/
+
 ## Contents
 
 - [What it does](#what-it-does)
