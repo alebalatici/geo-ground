@@ -22,6 +22,15 @@
     var(--gg-card-bg, var(--bg-surface-elevated));
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent-primary) 14%, transparent), var(--gg-shadow, none);
 }
+
+.gg-card--featured {
+  border: 1.5px solid var(--accent-primary);
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--accent-primary) 22%, transparent), transparent 65%),
+    var(--gg-card-bg, var(--bg-surface-elevated));
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent-primary) 14%, transparent), var(--gg-shadow, none);
+}
+
 @media (min-width: 900px) {
   .gg-export__featured { grid-template-columns: 1.15fr 1fr; align-items: stretch; }
 }

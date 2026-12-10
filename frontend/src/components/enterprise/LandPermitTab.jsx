@@ -249,7 +249,7 @@ export default function LandPermitTab({
         </section>
       </div>
 
-      <section className="gg-land__feas" aria-labelledby="gg-land-permit">
+      <section className="gg-docs__studio gg-card--featured" aria-labelledby="gg-docs-title">
         <header className="gg-land__feas-head">
           <div>
             <h3 id="gg-land-permit" className="gg-section-title">{t("enterprise.land.permitTitle")}</h3>

@@ -109,7 +109,7 @@ export default function AuthorityChannelTab({ site, insights, landFields, initia
 
   return (
     <div className="gg-docs">
-      <section className="gg-docs__studio" aria-labelledby="gg-docs-title">
+      <section className="gg-docs__studio gg-card--featured" aria-labelledby="gg-docs-title">
         <header>
           <h3 id="gg-docs-title" className="gg-section-title">{t("enterprise.authorities.title")}</h3>
           <p className="gg-docs__subtitle">{t("enterprise.authorities.subtitle")}</p>
@@ -194,7 +194,7 @@ export default function AuthorityChannelTab({ site, insights, landFields, initia
         </div>
       </section>
 
-      <aside className="gg-docs__guide" aria-labelledby="gg-docs-guide">
+      <aside className="gg-docs__guide gg-card--featured">
         <h3 id="gg-docs-guide" className="gg-section-title">{t("enterprise.authorities.guideTitle")}</h3>
 
         <div>

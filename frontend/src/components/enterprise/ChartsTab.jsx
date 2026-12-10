@@ -526,7 +526,7 @@ export default function ChartsTab({ site, activeYear, insights = null }) {
         <Kpi label={t("enterprise.charts.focusYear")} tone="accent" value={year} sub={t("enterprise.charts.focusHint")} />
       </div>
 
-      <section className="gg-charts__card" aria-roledescription="carousel" aria-label={t("enterprise.charts.carouselLabel")}>
+<section className="gg-charts__card gg-card--featured" aria-roledescription="carousel" aria-label={t("enterprise.charts.carouselLabel")}>
         <div className="gg-charts__bar">
           <div role="tablist" aria-label={t("enterprise.charts.carouselLabel")} className="gg-charts__pills">
             {CHART_IDS.map((id, i) => (
