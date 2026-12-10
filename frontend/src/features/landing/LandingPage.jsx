@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigationType } from 'react-router-dom';
 import { useEffect } from 'react';
 import { useLanguage } from '../../context/LanguageContext.jsx';
 import TextReveal from '../../components/motion/TextReveal.jsx';
@@ -74,10 +74,18 @@ export default function LandingPage({ onSignIn }) {
   const { plansSection, missionSection, dataSourcesSection, footerTagline } = t('landing');
   const [planGridRef, planGridVisible] = useInView({ threshold: 0.15 });
 
+  const navigationType = useNavigationType();
+
   useEffect(() => {
-    if (!window.location.hash) return;
+    if (!window.location.hash) {
+      // Coming from the dashboard (Home / logo): open on the hero, not at the old scroll position.
+      // Browser back / forward and reload (POP) keep their own restored position.
+      if (navigationType !== 'POP') window.scrollTo({ top: 0, behavior: 'instant' });
+      return;
+    }
     const target = document.getElementById(window.location.hash.slice(1));
     target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the page opens
   }, []);
 
   return <div className="landing-page"><TopNavbar variant="landing" onSignIn={onSignIn} /><HeroSection />

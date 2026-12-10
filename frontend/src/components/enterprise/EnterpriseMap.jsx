@@ -13,6 +13,7 @@ import {
 import "leaflet/dist/leaflet.css";
 import { MapController } from "../MapPanel.jsx";
 import MapScrollGuard from "../map/MapScrollGuard.jsx";
+import LayerPickerToggle from "../map/LayerPickerToggle.jsx";
 import { ringToLatLngs } from "../../utils/geo";
 import { fetchLandRegistry } from "../../api/enterpriseApi.js";
 import { fetchParcelInsights, fetchSiteTimeline } from "../../api/endpoints.js";
@@ -99,6 +100,7 @@ export default function EnterpriseMap({
   activeYear,
 }) {
   const containerRef = useRef(null);
+  const layerPickerRef = useRef(null);
   const { language, t } = useLanguage();
   const locale = language === "ro" ? "ro-RO" : "en-GB";
   const [recenter, setRecenter] = useState(0);
@@ -428,7 +430,7 @@ export default function EnterpriseMap({
           >
             <MapScrollGuard />
             <MapFullscreenSync isFullscreen={isFullscreen} />
-            <LayersControl key={language} position="topright">
+            <LayersControl key={language} ref={layerPickerRef} position="topright">
               <LayersControl.BaseLayer checked name={t("enterprise.map.streetMap")}>
                 <TileLayer
                   attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
@@ -443,6 +445,7 @@ export default function EnterpriseMap({
                 />
               </LayersControl.BaseLayer>
             </LayersControl>
+            <LayerPickerToggle controlRef={layerPickerRef} />
 
             <MapController
               containerRef={containerRef}

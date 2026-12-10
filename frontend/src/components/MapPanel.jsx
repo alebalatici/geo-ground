@@ -12,6 +12,7 @@ import "leaflet/dist/leaflet.css";
 import DrawSiteLayer from "./map/DrawSiteLayer";
 import NewSiteForm from "./map/NewSiteForm";
 import MapScrollGuard from "./map/MapScrollGuard";
+import LayerPickerToggle from "./map/LayerPickerToggle.jsx";
 import { ringToLatLngs } from "../utils/geo";
 import { useLanguage } from "../context/LanguageContext.jsx";
 import useSatelliteLayers, { HISTORICAL_LAYER_ID } from "./map/useSatelliteLayers.js";
@@ -111,6 +112,7 @@ export default function MapPanel({
   onRequestUpgrade,
 }) {
   const containerRef = useRef(null);
+  const layerPickerRef = useRef(null);
   const { language, t } = useLanguage();
   const historicalLocked = tier !== "enterprise";
   const [activeLayerIds, setActiveLayerIds] = useState([]);
@@ -192,7 +194,7 @@ export default function MapPanel({
             onAddPoint={(point) => setDrawPoints((previous) => [...previous, point])}
           />
 
-          <LayersControl key={language} position="topright">
+          <LayersControl key={language} ref={layerPickerRef} position="topright">
             {BASE_LAYERS.map((layer, index) => (
               <LayersControl.BaseLayer key={layer.id} name={t(`map.baseLayers.${layer.id}`)} checked={index === 0}>
                 <TileLayer
@@ -242,6 +244,7 @@ export default function MapPanel({
               </LayerGroup>
             </LayersControl.Overlay>
           </LayersControl>
+          <LayerPickerToggle controlRef={layerPickerRef} />
 
           <SatelliteOverlays
             activeIds={visibleLayerIds}
@@ -258,7 +261,7 @@ export default function MapPanel({
 
         <MapFullscreenButton isFullscreen={isFullscreen} onToggle={toggleFullscreen} />
 
-        <div className="map-draw-bar" data-tour="draw-site">
+        <div className={`map-draw-bar${drawing ? " map-draw-bar--drawing" : ""}`} data-tour="draw-site">
           {!drawing && !formOpen && (
             <button type="button" className="map-tool-button gg-action-pill" onClick={startDrawing}>
               <svg viewBox="0 0 16 16" aria-hidden="true">

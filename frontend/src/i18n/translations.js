@@ -165,6 +165,7 @@ const en = {
   },
 
   map: {
+    layerPickerTitle: 'Map layers',
     baseLayers: { streets: 'Streets', satellite: 'Satellite', terrain: 'Terrain' },
     layers: {
       historical: 'Historical Satellite (GEE)',
@@ -1542,6 +1543,7 @@ const ro = {
   },
 
   map: {
+    layerPickerTitle: 'Straturile hărții',
     baseLayers: { streets: 'Străzi', satellite: 'Satelit', terrain: 'Relief' },
     layers: {
       historical: 'Satelit istoric (GEE)',

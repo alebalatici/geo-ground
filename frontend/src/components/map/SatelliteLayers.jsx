@@ -1,11 +1,14 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import L from "leaflet";
-import { useMap } from "react-leaflet";
+import { useMap, useMapEvent } from "react-leaflet";
 import MetricTooltip from "../common/MetricTooltip.jsx";
 import { useLanguage } from "../../context/LanguageContext.jsx";
+import { MOBILE_QUERY, useMediaQuery } from "../../hooks/useMediaQuery.js";
+import { PANEL_OPEN_EVENT } from "./LayerPickerToggle.jsx";
 import { HISTORICAL_LAYER_ID, SATELLITE_LAYER_IDS } from "./useSatelliteLayers.js";
 
+const PANEL_ID = "satellite-layers";
 const FADE_MS = 450;
 // If some tiles never answer, the new year is shown anyway after this long.
 const LOAD_TIMEOUT_MS = 5000;
@@ -144,9 +147,23 @@ function LockIcon() {
  */
 export function SatelliteOverlays({ activeIds, layers, onToggle, historicalLocked = false, onLockedClick }) {
   const { t } = useLanguage();
-  const [expanded, setExpanded] = useState(true);
+  const map = useMap();
+  const isMobile = useMediaQuery(MOBILE_QUERY);
+  // Open on desktop, collapsed on phones, until the user taps the header.
+  const [userExpanded, setUserExpanded] = useState(null);
+  const expanded = userExpanded ?? !isMobile;
   const listId = useId();
   const lockedHintId = useId();
+
+  // Phones have room for one open panel: opening the base-map picker folds this one, and vice versa.
+  useMapEvent(PANEL_OPEN_EVENT, (event) => {
+    if (isMobile && event.panel !== PANEL_ID) setUserExpanded(false);
+  });
+
+  const toggleExpanded = () => {
+    if (!expanded) map.fire(PANEL_OPEN_EVENT, { panel: PANEL_ID });
+    setUserExpanded(!expanded);
+  };
 
   return (
     <>
@@ -163,7 +180,7 @@ export function SatelliteOverlays({ activeIds, layers, onToggle, historicalLocke
             className="gg-sat-panel__head"
             aria-expanded={expanded}
             aria-controls={listId}
-            onClick={() => setExpanded((open) => !open)}
+            onClick={toggleExpanded}
           >
             <span>{t("map.satellitePanel.title")}</span>
             <span className="gg-sat-panel__chevron" aria-hidden="true">{expanded ? "▴" : "▾"}</span>

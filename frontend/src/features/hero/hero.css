@@ -421,38 +421,106 @@
   }
 }
 
-/* --- Responsive ----------------------------------------------------------- */
-@media (max-width: 720px) {
+/* --- Phones (< 768px) ------------------------------------------------------ */
+/* The section becomes three stacked rows: the orbital canvas with only the title on
+   its lower edge, then the headline and the description on the plain page below it.
+   Desktop (>= 768px) keeps the overlaid layout above. */
+@media (max-width: 767px) {
   .hero {
-    min-height: clamp(440px, 64vh, 620px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: clamp(320px, 50vh, 440px) auto auto;
+    grid-template-rows: clamp(320px, 50svh, 440px) auto auto;
+    align-items: start;
+    min-height: 0;
+    padding-bottom: 40px;
   }
 
+  /* Its children take part in the grid directly. */
   .hero__content {
-    padding: 64px 16px 96px;
+    display: contents;
   }
 
-  /* No mouse on touch screens: keep the spotlight small and still. */
+  .hero__content::before {
+    content: none;
+  }
+
+  .hero-backdrop,
+  .hero::after,
+  .hero__title {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .hero-backdrop {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Melts the lower edge of the canvas into the page, behind the title. */
+  .hero::after {
+    position: relative;
+    inset: auto;
+    align-self: end;
+    height: 45%;
+    margin-bottom: -1px;
+    background: linear-gradient(to bottom, transparent, var(--bg-canvas) 88%);
+  }
+
+  .hero__title {
+    z-index: 2;
+    align-self: end;
+    justify-self: start;
+    margin: 0 20px 12px;
+    font-size: clamp(2.75rem, 13vw, 3.75rem);
+  }
+
+  .hero__headline {
+    grid-row: 2;
+    max-width: 34rem;
+    margin: 12px 20px 0;
+    font-size: 1.1875rem;
+    line-height: 1.35;
+  }
+
+  .hero__description {
+    grid-row: 3;
+    max-width: 34rem;
+    margin: 14px 20px 0;
+    font-size: 0.9375rem;
+    line-height: 1.65;
+  }
+
+  /* Artwork: sized by the canvas height and centred on the ground point
+     (x = 790 of 1200 in the drawing), slightly above the middle. */
+  .hero-backdrop__svg {
+    position: absolute;
+    top: 2%;
+    left: 50%;
+    width: auto;
+    max-width: none;
+    height: 80%;
+    aspect-ratio: 1200 / 560;
+    overflow: visible;
+    transform: translateX(-65.83%);
+  }
+
+  /* No mouse on touch screens: keep the light small, still and centred. */
   .hero-backdrop__spotlight {
-    background: radial-gradient(
-      circle 220px at var(--mouse-x) var(--mouse-y),
-      var(--hero-spotlight),
-      transparent 70%
-    );
+    background: radial-gradient(circle 220px at 50% 43%, var(--hero-spotlight), transparent 70%);
+  }
+
+  .hero-backdrop__topo--highlight {
+    -webkit-mask-image: radial-gradient(circle 200px at 50% 43%, #000 0%, transparent 100%);
+    mask-image: radial-gradient(circle 200px at 50% 43%, #000 0%, transparent 100%);
   }
 
   .hero-backdrop__aura {
-    left: 60%;
+    top: 43%;
+    left: 50%;
     width: 110vw;
-  }
-}
-
-@media (max-width: 480px) {
-  .hero {
-    min-height: clamp(400px, 60vh, 560px);
-  }
-
-  .hero__content {
-    padding: 52px 16px 84px;
   }
 }
 

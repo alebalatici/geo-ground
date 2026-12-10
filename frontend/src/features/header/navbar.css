@@ -142,6 +142,32 @@ main[id] {
   transform: scaleX(1);
 }
 
+/* Home: back to the landing page. Icon + label on wide screens, icon only below. */
+.navbar-home {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 14px 0 11px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  background: var(--bg-surface-primary);
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.navbar-home:hover {
+  border-color: var(--accent-primary);
+  background: var(--bg-surface-elevated);
+  color: var(--text-primary);
+}
+
 .view-switcher {
   display: inline-flex;
   padding: 3px;
@@ -301,6 +327,8 @@ main[id] {
 /* Mid-size screens: the bar is already full, so the pill shows only dot + state
    and the language switch drops its flags (as on phones) to make room for it. */
 @media (max-width: 1279px) {
+  .navbar-home { width: 36px; padding: 0; }
+  .navbar-home__label { display: none; }
   .tutorial-toggle { gap: 5px; padding-inline: 10px; }
   .tutorial-toggle__label { display: none; }
   .tutorial-toggle__state { min-width: 0; }
@@ -538,6 +566,11 @@ html.gg-menu-open {
     height: 40px;
   }
 
+  .navbar-home {
+    width: 40px;
+    height: 40px;
+  }
+
   .top-navbar--landing .top-navbar__inner {
     grid-template-rows: auto;
   }
@@ -574,7 +607,11 @@ html.gg-menu-open {
   .top-navbar__left { gap: 6px; }
   .top-navbar__inner { padding-inline: 10px; }
   .site-selector { min-width: 0; }
-  .view-switcher__button { padding-inline: 8px; font-size: .75rem; }
+  .site-selector select { padding-inline: 11px 22px; }
+  .site-selector__chevron { right: 9px; }
+  .top-navbar__center { gap: 6px; }
+  .navbar-home { width: 36px; }
+  .view-switcher__button { padding-inline: 7px; font-size: .75rem; }
   .navbar-sign-in { padding-inline: 11px; }
   /* Tight phones: codes only, the flags would crowd the bar. */
   .lang-switch__flag { display: none; }
@@ -592,6 +629,7 @@ html.gg-menu-open {
   }
 
   .top-navbar__link::after,
+  .navbar-home,
   .view-switcher__button,
   .lang-switch__button,
   .lang-switch__flag,
@@ -651,4 +689,9 @@ html.gg-menu-open {
 }
 @media (max-width: 720px) {
   .top-navbar:not(.top-navbar--landing) .top-navbar__center { justify-content: space-between; }
+}
+/* Very narrow phones: the parcel selector gets its own row so the name stays readable. */
+@media (max-width: 359px) {
+  .top-navbar:not(.top-navbar--landing) .top-navbar__center { flex-wrap: wrap; row-gap: 8px; }
+  .site-selector { order: 1; flex-basis: 100%; }
 }

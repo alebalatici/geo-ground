@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useLanguage } from '../../context/LanguageContext.jsx';
-import { scrollToSection } from '../../utils/scrollHelpers.js';
+import { scrollToSection, scrollToTop } from '../../utils/scrollHelpers.js';
 import LanguageSwitcher from './LanguageSwitcher.jsx';
 import ThemeToggleButton from './ThemeToggleButton.jsx';
 import './navbar.css';
@@ -57,6 +57,23 @@ function MenuIcon({ open }) {
         <path d="M4 7h16M4 12h16M4 17h16" />
       )}
     </svg>
+  );
+}
+
+// Back to the landing page (hero, plans, mission, data sources), next to the view switcher.
+function HomeButton() {
+  const { t } = useLanguage();
+  const label = t('header.mobileMenu.homeLabel');
+  return (
+    <Link to="/" className="navbar-home" title={label} aria-label={label}>
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
+        strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M3.5 11 12 4l8.5 7" />
+        <path d="M6 9.5V20h12V9.5" />
+        <path d="M10 20v-5.5h4V20" />
+      </svg>
+      <span className="navbar-home__label">{label}</span>
+    </Link>
   );
 }
 
@@ -159,11 +176,17 @@ export default function TopNavbar({
     }
   }
 
+  // From the dashboard the link navigates; on the landing page itself it scrolls back to the hero.
+  function handleBrandClick() {
+    closeMenu();
+    if (isLanding) requestAnimationFrame(scrollToTop);
+  }
+
   return (
     <header className={`top-navbar${isLanding ? ' top-navbar--landing' : ''}${menuOpen ? ' top-navbar--menu-open' : ''}`}>
       <div className="top-navbar__inner">
         <div className="top-navbar__left">
-          <Link to="/" className="top-navbar__brand" aria-label={t('header.homeAriaLabel')}>
+          <Link to="/" className="top-navbar__brand" aria-label={t('header.homeAriaLabel')} onClick={handleBrandClick}>
             <span className="top-navbar__brand-mark" aria-hidden="true" />GeoGround
           </Link>
           {!isLanding && <DataBadge dataSource={dataSource} isLoading={isLoading} />}
@@ -176,6 +199,7 @@ export default function TopNavbar({
           </nav>
         ) : (
           <div className="top-navbar__center">
+            <HomeButton />
             <div className="view-switcher" role="group" aria-label={t('header.viewSwitcher.ariaLabel')}>
               {VIEW_OPTIONS.map((option) => <button key={option.value} type="button" className={`view-switcher__button${viewMode === option.value ? ' view-switcher__button--active' : ''}`} aria-pressed={viewMode === option.value} onClick={() => onViewModeChange?.(option.value)}>{t(option.labelKey)}</button>)}
             </div>

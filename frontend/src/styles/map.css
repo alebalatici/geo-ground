@@ -31,7 +31,7 @@
 }
 
 .leaflet-control-layers-list::before {
-  content: "Map layers";
+  content: attr(data-title); /* localized by LayerPickerToggle.jsx */
   display: block;
   margin-bottom: 6px;
   font-size: 0.7rem;
@@ -557,15 +557,29 @@
 }
 
 /* --------------------------------------------------------------------------
-   Small screens: map overlays shrink so they never cover each other
+   Phones (< 768px): map overlays shrink so they never cover each other
    -------------------------------------------------------------------------- */
-@media (max-width: 640px) {
+@media (max-width: 767px) {
+  /* Room for a map credit line that wraps onto two rows (satellite imagery). */
   .map-legend {
-    bottom: 20px;
+    bottom: 42px;
     left: 8px;
     max-width: calc(100% - 124px);
+    /* Stays below the zoom / expand buttons; with several layers on, it scrolls. */
+    max-height: calc(100% - 180px);
+    overflow-y: auto;
     padding: 6px 10px;
     font-size: 0.72rem;
+  }
+
+  .map-legend:has(.map-legend-scale) {
+    pointer-events: auto;
+  }
+
+  /* One open panel at a time: the legend and image badge step aside while either layer list is open. */
+  .gg-map:has(.leaflet-control-layers-expanded) :is(.map-legend, .gg-gee-badge),
+  .gg-map:has(.gg-sat-panel__head[aria-expanded="true"]) :is(.map-legend, .gg-gee-badge) {
+    display: none;
   }
 
   .map-legend-scale {
@@ -606,25 +620,110 @@
     overflow-y: auto;
   }
 
-  .leaflet-control-layers-expanded {
-    max-height: 60vh;
-    overflow-y: auto;
+  /* Base-map picker: the icon stays in place and the list drops down under it,
+     so it never reaches the "Draw a site" button. */
+  .gg-map .leaflet-control-layers-expanded {
+    position: relative;
+    z-index: 801; /* above the satellite panel (Leaflet controls sit at 800) */
+    min-width: 0;
+    padding: 0 !important;
   }
 
+  .gg-map .leaflet-control-layers-expanded .leaflet-control-layers-toggle {
+    display: block;
+    opacity: 1;
+  }
+
+  .gg-map .leaflet-control-layers-expanded .leaflet-control-layers-list {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    width: max-content;
+    max-width: 210px;
+    padding: 10px 14px;
+    border: var(--border-width, 1px) solid var(--border-subtle);
+    border-radius: 12px;
+    background: var(--bg-surface-elevated);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
+  }
+
+  /* Satellite layers: a small header until tapped; open, it stops short of the
+     zoom / expand buttons on the left. */
   .gg-sat-panel {
     min-width: 0;
-    max-width: 200px;
+    max-width: min(232px, calc(100vw - 150px));
+    padding: 4px 6px;
+  }
+
+  .gg-sat-panel__head {
+    gap: 8px;
+    min-height: 32px;
+    font-size: 0.66rem;
+    letter-spacing: 0.05em;
+    text-align: left;
   }
 
   .gg-sat-row__main {
+    min-height: 36px;
     font-size: 0.78rem;
+  }
+
+  .gg-sat-row__check,
+  .gg-sat-row__box {
+    flex: none;
+  }
+
+  /* Long names wrap next to their checkbox instead of dropping under it. */
+  .gg-sat-row__name {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .gg-sat-badge {
+    margin-left: 22px;
+    white-space: normal;
+  }
+
+  /* "Exit fullscreen" is too long to share the row with the satellite header:
+     icon only (the title attribute still names it). */
+  .gg-map__fullscreen[aria-pressed="true"] span {
+    display: none;
+  }
+
+  .gg-map .gg-map__recenter {
+    bottom: 42px;
+    border-color: var(--border-subtle);
+    background: color-mix(in srgb, var(--bg-surface-elevated) 92%, transparent);
+    font-size: 0.8rem;
   }
 
   .gg-gee-badge {
     top: auto;
-    bottom: 64px;
-    max-width: calc(100% - 24px);
+    right: 10px;
+    bottom: 92px;
+    left: auto;
+    max-width: calc(100% - 210px);
+    transform: none;
+    border-radius: 12px;
     font-size: 0.66rem;
+  }
+
+  .gg-gee-badge__dot {
+    display: none;
+  }
+
+  /* While drawing, the tools move to the bottom edge, clear of every other control. */
+  .map-draw-bar--drawing {
+    top: auto;
+    right: 8px;
+    bottom: 42px;
+    left: 8px;
+  }
+
+  .gg-map:has(.map-draw-bar--drawing) .gg-gee-badge,
+  .map-draw-bar--drawing ~ .map-legend,
+  .map-draw-bar--drawing ~ .gg-map__recenter {
+    display: none;
   }
 }
 
