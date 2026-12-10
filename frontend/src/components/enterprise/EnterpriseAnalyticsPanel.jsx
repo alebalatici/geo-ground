@@ -10,6 +10,7 @@ import ExportTab from "./ExportTab.jsx";
 import MapPanel from "../MapPanel";
 import { useLanguage } from "../../context/LanguageContext.jsx";
 import MetricTooltip from "../common/MetricTooltip.jsx";
+import { TUTORIAL_TAB_EVENT } from "../tutorial/tutorialSteps.js";
 import {
   evaluateFeasibility,
   loadLandEdits,
@@ -30,6 +31,15 @@ import "./enterpriseWorkspace.css";
 
 // Tab labels come from translations (enterprise.tabs.<id>).
 const TABS = ["overview", "map", "charts", "land", "authorities", "export"];
+// Tutorial anchor (data-tour) of each tab's content; the Enterprise tour points at these.
+const TAB_TOUR_IDS = {
+  overview: "enterprise-overview",
+  map: "enterprise-map",
+  charts: "enterprise-charts",
+  land: "enterprise-permit",
+  authorities: "enterprise-requests",
+  export: "enterprise-export",
+};
 
 // Props noi (opționale): `sites` și `onSelectSite` pentru harta cu toate parcelele.
 export default function EnterpriseAnalyticsPanel({
@@ -82,6 +92,19 @@ export default function EnterpriseAnalyticsPanel({
         : null,
     [landFields, registry, site, parcelInsights, insightsLoading],
   );
+
+  // The Enterprise tutorial opens the tab that matches its current step.
+  useEffect(() => {
+    if (previewTab) return undefined;
+    const handleTutorialTab = (event) => {
+      const id = event.detail?.tab;
+      if (!TABS.includes(id)) return;
+      setPresetTemplate(null);
+      setTab(id);
+    };
+    window.addEventListener(TUTORIAL_TAB_EVENT, handleTutorialTab);
+    return () => window.removeEventListener(TUTORIAL_TAB_EVENT, handleTutorialTab);
+  }, [previewTab]);
 
   useEffect(() => {
     if (!site) return;
@@ -214,7 +237,7 @@ export default function EnterpriseAnalyticsPanel({
       />
       {insights}
 
-      <div role="tablist" className="gg-tabs">
+      <div role="tablist" className="gg-tabs" data-tour="enterprise-tabs">
         {TABS.map((id) => (
           <button
             key={id}
@@ -229,7 +252,9 @@ export default function EnterpriseAnalyticsPanel({
         ))}
       </div>
 
-      {content}
+      <div className="gg-tour-anchor" data-tour={TAB_TOUR_IDS[tab]}>
+        {content}
+      </div>
     </div>
   );
 }

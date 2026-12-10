@@ -258,7 +258,7 @@ export default function MapPanel({
 
         <MapFullscreenButton isFullscreen={isFullscreen} onToggle={toggleFullscreen} />
 
-        <div className="map-draw-bar">
+        <div className="map-draw-bar" data-tour="draw-site">
           {!drawing && !formOpen && (
             <button type="button" className="map-tool-button map-tool-button-primary" onClick={startDrawing}>
               {t("map.drawSite")}
@@ -322,4 +322,4 @@ export default function MapPanel({
 
     </div>
   );
-}
+}

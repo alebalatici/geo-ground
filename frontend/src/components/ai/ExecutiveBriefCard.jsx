@@ -43,7 +43,7 @@ export default function ExecutiveBriefCard({ siteId }) {
     // if no site is selected, show a message
     if (!siteId) {
         return (
-            <div className="gg-card gg-card--featured gg-brief gg-muted">
+            <div className="gg-card gg-card--featured gg-brief gg-muted" data-tour="executive-brief">
                 {t("brief.noSite")}
             </div>
         );
@@ -53,7 +53,7 @@ export default function ExecutiveBriefCard({ siteId }) {
     const paragraphs = (brief?.summary || '').split('\n\n').filter((paragraph) => paragraph.trim());
 
     return (
-        <section className="gg-card gg-card--featured gg-brief">
+        <section className="gg-card gg-card--featured gg-brief" data-tour="executive-brief">
             <div className="gg-card__head">
                 <div className="gg-brief__title">
                     <span className={`gg-dot${isAmber ? ' gg-dot--amber' : ''}`} />

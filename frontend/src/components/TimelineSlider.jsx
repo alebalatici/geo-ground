@@ -3,7 +3,7 @@ import { useLanguage } from "../context/LanguageContext.jsx";
 export default function TimelineSlider({ activeYear, onChangeYear }) {
   const { t } = useLanguage();
   return (
-    <div className="gg-card gg-timeline">
+    <div className="gg-card gg-timeline" data-tour="timeline-slider">
       <div className="gg-timeline__head">
         <span className="gg-label">{t("timeline.label")}</span>
         <span className="gg-chip">{activeYear}</span>

@@ -157,7 +157,7 @@ export function SatelliteOverlays({ activeIds, layers, onToggle, historicalLocke
       })}
 
       <LeafletControlPortal position="topright">
-        <section className="gg-sat-panel" aria-label={t("map.satellitePanel.ariaLabel")}>
+        <section className="gg-sat-panel" data-tour="satellite-layers" aria-label={t("map.satellitePanel.ariaLabel")}>
           <button
             type="button"
             className="gg-sat-panel__head"

@@ -153,6 +153,7 @@ export default function SiteAssistantSidebar({ activeSite, activeYear = null }) 
     <button
       type="button"
       className="gg-assistant-fab"
+      data-tour="site-analyst"
       aria-controls="gg-site-assistant"
       aria-expanded={sheetOpen}
       onClick={() => setSheetOpen(true)}
@@ -164,6 +165,7 @@ export default function SiteAssistantSidebar({ activeSite, activeYear = null }) 
     <aside
       ref={asideRef}
       id="gg-site-assistant"
+      data-tour="site-analyst"
       className={`gg-card gg-assistant${sheetOpen ? " gg-assistant--open" : ""}`}
       aria-label={t("assistant.ariaLabel")}
     >

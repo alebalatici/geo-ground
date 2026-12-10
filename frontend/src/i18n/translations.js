@@ -1199,6 +1199,77 @@ const en = {
       classification: 'Classification',
     },
   },
+  tutorial: {
+    toggle: {
+      label: 'Tutorial',
+      on: 'ON',
+      off: 'OFF',
+      ariaOn: '{tier}: ON. Click to turn it off',
+      ariaOff: '{tier}: OFF. Click to start the guided tour',
+    },
+    eyebrow: {
+      executive: 'Executive tutorial',
+      enterprise: 'Enterprise tutorial',
+    },
+    progress: 'Step {current} / {total}',
+    back: 'Back',
+    next: 'Next',
+    finish: 'Finish tour',
+    turnOff: 'Turn off tutorial',
+    targetMissing: 'This control appears once a parcel is selected and loaded.',
+    executive: {
+      siteSelector: {
+        title: 'Parcel selector',
+        body: 'Switch between the pre-loaded monitored parcels across Romania, or open the sites you created in this session.',
+      },
+      drawSite: {
+        title: 'Draw a parcel',
+        body: 'Click to draw any land polygon on the map, then name it and pick a custom polygon color.',
+      },
+      timeline: {
+        title: '2000–2026 timeline',
+        body: 'Scrub across 26 years to inspect historical ground changes and valuation trends for the selected parcel.',
+      },
+      layers: {
+        title: 'Satellite layers',
+        body: 'Toggle optical vegetation (NDVI), radar backscatter (SAR) and surface heat (LST) directly on the map.',
+      },
+      brief: {
+        title: 'AI Executive Brief',
+        body: 'Read the synthesized satellite status of the parcel, or click Generate again to refresh it.',
+      },
+      analyst: {
+        title: 'AI Site Analyst',
+        body: 'Ask parcel-grounded follow-up questions. The assistant answers from this parcel’s satellite telemetry.',
+      },
+    },
+    enterprise: {
+      tabs: {
+        title: 'Enterprise suite tabs',
+        body: 'Navigate across Overview, Regional Map, Multi-Sensor Charts, Land & Permit, Official Requests and PDF Export.',
+      },
+      overview: {
+        title: 'Executive Overview & horizon estimator',
+        body: 'Review the parcel KPIs and simulate 1–5 year appreciation scenarios with the horizon estimator.',
+      },
+      map: {
+        title: '50 km regional map & compare',
+        body: 'Drop a probe pin or select an in-range parcel within 50 km for a side-by-side spatial comparison.',
+      },
+      charts: {
+        title: 'Multi-sensor charts',
+        body: 'Analyze the 2000–2026 NDVI, SAR, LST and market valuation curves of the parcel.',
+      },
+      permit: {
+        title: 'Land & permit feasibility',
+        body: 'Inspect the automated Romanian urbanism readiness, the flood / protected-area checks and the missing documents.',
+      },
+      export: {
+        title: 'Official requests & PDF export',
+        body: 'Generate letters to Romanian authorities in the Official Requests tab and download an investor-ready A4 PDF dossier here.',
+      },
+    },
+  },
 };
 
 const ro = {
@@ -2418,6 +2489,77 @@ const ro = {
       noneFlagged: 'Niciun an nu depășește pragurile actuale.',
       year: 'An',
       classification: 'Clasificare',
+    },
+  },
+  tutorial: {
+    toggle: {
+      label: 'Tutorial',
+      on: 'ON',
+      off: 'OFF',
+      ariaOn: '{tier}: pornit. Apasă pentru a-l opri',
+      ariaOff: '{tier}: oprit. Apasă pentru a porni turul ghidat',
+    },
+    eyebrow: {
+      executive: 'Tutorial Executive',
+      enterprise: 'Tutorial Enterprise',
+    },
+    progress: 'Pasul {current} / {total}',
+    back: 'Înapoi',
+    next: 'Următorul',
+    finish: 'Încheie turul',
+    turnOff: 'Oprește tutorialul',
+    targetMissing: 'Acest control apare după ce selectezi și se încarcă o parcelă.',
+    executive: {
+      siteSelector: {
+        title: 'Selectorul de parcele',
+        body: 'Comută între parcelele monitorizate preîncărcate din România sau deschide terenurile create în această sesiune.',
+      },
+      drawSite: {
+        title: 'Desenează o parcelă',
+        body: 'Dă clic pe hartă pentru a desena orice poligon de teren, apoi denumește-l și alege o culoare personalizată.',
+      },
+      timeline: {
+        title: 'Cronologia 2000–2026',
+        body: 'Parcurge 26 de ani pentru a vedea schimbările istorice ale terenului și evoluția valorii parcelei selectate.',
+      },
+      layers: {
+        title: 'Straturi satelitare',
+        body: 'Activează vegetația optică (NDVI), retrodifuzia radar (SAR) și temperatura suprafeței (LST) direct pe hartă.',
+      },
+      brief: {
+        title: 'Rezumatul executiv AI',
+        body: 'Citește starea satelitară sintetizată a parcelei sau apasă Regenerează pentru a o actualiza.',
+      },
+      analyst: {
+        title: 'Analistul AI al parcelei',
+        body: 'Pune întrebări suplimentare despre parcelă. Asistentul răspunde pe baza telemetriei satelitare a acestei parcele.',
+      },
+    },
+    enterprise: {
+      tabs: {
+        title: 'Filele suitei Enterprise',
+        body: 'Navighează între Prezentare, Hartă regională, Grafice multi-senzor, Teren și autorizație, Cereri oficiale și Export PDF.',
+      },
+      overview: {
+        title: 'Prezentare executivă și estimator de orizont',
+        body: 'Analizează indicatorii cheie ai parcelei și simulează scenarii de apreciere pe 1–5 ani cu estimatorul de orizont.',
+      },
+      map: {
+        title: 'Harta regională 50 km și comparația',
+        body: 'Plasează un pin de sondaj sau alege o parcelă aflată la cel mult 50 km pentru o comparație spațială alăturată.',
+      },
+      charts: {
+        title: 'Grafice multi-senzor',
+        body: 'Analizează curbele NDVI, SAR, LST și de valoare de piață ale parcelei pentru perioada 2000–2026.',
+      },
+      permit: {
+        title: 'Fezabilitate teren și autorizație',
+        body: 'Verifică automat pregătirea urbanistică conform regulilor din România, riscul de inundații / zonele protejate și documentele lipsă.',
+      },
+      export: {
+        title: 'Cereri oficiale și export PDF',
+        body: 'Generează adrese către autoritățile din România în fila Cereri oficiale și descarcă aici un dosar PDF A4 pregătit pentru investitori.',
+      },
     },
   },
 };

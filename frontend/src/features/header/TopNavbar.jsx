@@ -23,6 +23,27 @@ function DataBadge({ dataSource, isLoading }) {
   );
 }
 
+// Tutorial: ON / OFF pill. Each tier (Executive / Enterprise) keeps its own setting.
+function TutorialToggle({ on, onToggle, tier, placement }) {
+  const { t } = useLanguage();
+  const state = t(on ? 'tutorial.toggle.on' : 'tutorial.toggle.off');
+  return (
+    <button
+      type="button"
+      className={`tutorial-toggle tutorial-toggle--${placement}${on ? ' tutorial-toggle--on' : ''}`}
+      aria-pressed={on}
+      aria-label={t(on ? 'tutorial.toggle.ariaOn' : 'tutorial.toggle.ariaOff', { tier: t(`tutorial.eyebrow.${tier}`) })}
+      title={t(on ? 'tutorial.toggle.ariaOn' : 'tutorial.toggle.ariaOff', { tier: t(`tutorial.eyebrow.${tier}`) })}
+      onClick={onToggle}
+    >
+      <span className="tutorial-toggle__dot" aria-hidden="true" />
+      <span className="tutorial-toggle__glyph" aria-hidden="true">?</span>
+      <span className="tutorial-toggle__label">{t('tutorial.toggle.label')}:</span>
+      <span className="tutorial-toggle__state">{state}</span>
+    </button>
+  );
+}
+
 // Must match the breakpoint in navbar.css where the hamburger button appears.
 const MOBILE_MENU_QUERY = '(max-width: 720px)';
 
@@ -111,6 +132,8 @@ export default function TopNavbar({
   selectedSiteId = '',
   onSelectSite,
   onSignIn,
+  tutorialOn = false,
+  onToggleTutorial,
 }) {
   const location = useLocation();
   const { t } = useLanguage();
@@ -154,10 +177,15 @@ export default function TopNavbar({
             <div className="view-switcher" role="group" aria-label={t('header.viewSwitcher.ariaLabel')}>
               {VIEW_OPTIONS.map((option) => <button key={option.value} type="button" className={`view-switcher__button${viewMode === option.value ? ' view-switcher__button--active' : ''}`} aria-pressed={viewMode === option.value} onClick={() => onViewModeChange?.(option.value)}>{t(option.labelKey)}</button>)}
             </div>
-            <label className="site-selector"><span className="visually-hidden">{t('header.siteSelector.hiddenLabel')}</span><select aria-label={t('header.siteSelector.ariaLabel')} value={selectedSite ? String(selectedSite.id) : ''} onChange={(event) => { const site = sites.find((item) => String(item.id) === event.target.value); if (site) onSelectSite?.(site.id); }} disabled={isLoading || sites.length === 0}><option value="" disabled>{selectorLabel}</option>{sites.map((site) => <option key={site.id} value={String(site.id)}>{site.name}</option>)}</select><span className="site-selector__chevron" aria-hidden="true">⌄</span></label>
+            <label className="site-selector" data-tour="site-selector"><span className="visually-hidden">{t('header.siteSelector.hiddenLabel')}</span><select aria-label={t('header.siteSelector.ariaLabel')} value={selectedSite ? String(selectedSite.id) : ''} onChange={(event) => { const site = sites.find((item) => String(item.id) === event.target.value); if (site) onSelectSite?.(site.id); }} disabled={isLoading || sites.length === 0}><option value="" disabled>{selectorLabel}</option>{sites.map((site) => <option key={site.id} value={String(site.id)}>{site.name}</option>)}</select><span className="site-selector__chevron" aria-hidden="true">⌄</span></label>
+            {/* Phones: the pill moves into this second row, where there is room for it. */}
+            {onToggleTutorial && <TutorialToggle on={tutorialOn} onToggle={onToggleTutorial} tier={viewMode} placement="row" />}
           </div>
         )}
         <div className="top-navbar__right">
+          {!isLanding && onToggleTutorial && (
+            <TutorialToggle on={tutorialOn} onToggle={onToggleTutorial} tier={viewMode} placement="bar" />
+          )}
           <LanguageSwitcher />
           <ThemeToggleButton />
           <button className="navbar-sign-in" type="button" onClick={onSignIn}>{t('header.signIn')}</button>

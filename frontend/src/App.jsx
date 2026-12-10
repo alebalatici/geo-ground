@@ -16,6 +16,8 @@ import TierStatement from "./features/tier/TierStatement.jsx";
 import LoginModal from "./components/auth/LoginModal.jsx";
 import BootSplash from "./components/motion/BootSplash.jsx";
 import { useLanguage } from "./context/LanguageContext.jsx";
+import TutorialOverlay from "./components/tutorial/TutorialOverlay.jsx";
+import { useTutorial } from "./components/tutorial/useTutorial.js";
 
 const DashboardContext = createContext(null);
 
@@ -41,6 +43,8 @@ function DashboardPage() {
   const selectedSite = sites.find((site) => site.id === selectedSiteId) || null;
   // Enterprise: the single-year telemetry card is hidden by default (the Charts tab and Overview KPIs cover it).
   const [showRawTelemetry, setShowRawTelemetry] = useState(false);
+  // Guided tour of the current tier only (Executive and Enterprise are independent).
+  const tutorial = useTutorial(viewMode);
 
   const siteDetails = (
     <SiteDetailsCard
@@ -101,6 +105,8 @@ function DashboardPage() {
           setRecenterSignal((previous) => previous + 1);
         }}
         onSignIn={onSignIn}
+        tutorialOn={tutorial.on}
+        onToggleTutorial={tutorial.toggle}
       />
       <HeroSection missionHref="/#mission" />
       <TierStatement key={viewMode} tier={viewMode} />
@@ -153,6 +159,17 @@ function DashboardPage() {
       <footer className="gg-footnote">
         <p className="gg-footnote__text">{t("academicFooter.text")}</p>
       </footer>
+      {tutorial.on && !loadingSites && (
+        <TutorialOverlay
+          key={viewMode}
+          tier={viewMode}
+          steps={tutorial.steps}
+          step={tutorial.step}
+          onNext={tutorial.next}
+          onBack={tutorial.back}
+          onClose={tutorial.close}
+        />
+      )}
     </div>
   );
 }
@@ -226,4 +243,4 @@ export default function App() {
       <AppRoutes />
     </BrowserRouter>
   );
-}
+}

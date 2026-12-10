@@ -230,6 +230,84 @@ main[id] {
   animation: theme-toggle-spin 0.35s ease;
 }
 
+/* --- Tutorial: ON / OFF pill (dashboard only) ------------------------------ */
+.tutorial-toggle {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px 0 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  background: var(--bg-surface-primary);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.tutorial-toggle:hover {
+  border-color: var(--accent-primary);
+  color: var(--text-primary);
+}
+
+.tutorial-toggle:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+.tutorial-toggle__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.tutorial-toggle__state {
+  min-width: 2.2em;
+  text-align: left;
+  letter-spacing: 0.06em;
+}
+
+.tutorial-toggle__glyph {
+  display: none;
+}
+
+.tutorial-toggle--row {
+  display: none;
+  flex: 0 0 auto;
+}
+
+.tutorial-toggle--on {
+  border-color: var(--accent-primary);
+  color: var(--text-primary);
+}
+
+.tutorial-toggle--on .tutorial-toggle__dot {
+  background: var(--accent-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-primary) 25%, transparent);
+}
+
+.tutorial-toggle--on .tutorial-toggle__state {
+  color: var(--accent-primary);
+}
+
+/* Mid-size screens: the bar is already full, so the pill shows only dot + state
+   and the language switch drops its flags (as on phones) to make room for it. */
+@media (max-width: 1279px) {
+  .tutorial-toggle { gap: 5px; padding-inline: 10px; }
+  .tutorial-toggle__label { display: none; }
+  .tutorial-toggle__state { min-width: 0; }
+  .top-navbar__right:has(.tutorial-toggle) .lang-switch__flag { display: none; }
+  .top-navbar__right:has(.tutorial-toggle) .lang-switch__button { padding-inline: 9px; }
+}
+
 /* --- Language switch (EN | RO) — same pill language as .view-switcher ----- */
 .lang-switch {
   display: inline-flex;
@@ -418,6 +496,11 @@ html.gg-menu-open {
   .top-navbar__links { gap: 12px; }
   .data-badge__label { display: none; }
   .data-badge { padding: 5px; }
+  /* Tablet bar: the tutorial pill becomes a round "?" button; the dot still shows ON / OFF. */
+  .tutorial-toggle--bar { position: relative; width: 36px; padding: 0; justify-content: center; }
+  .tutorial-toggle--bar .tutorial-toggle__state { display: none; }
+  .tutorial-toggle--bar .tutorial-toggle__glyph { display: inline; font-size: 0.9rem; }
+  .tutorial-toggle--bar .tutorial-toggle__dot { position: absolute; top: 3px; right: 3px; width: 6px; height: 6px; }
   .top-navbar__center { gap: 10px; }
   .site-selector { max-width: 180px; }
 }
@@ -444,6 +527,15 @@ html.gg-menu-open {
 
   .lang-switch {
     height: var(--touch-target);
+  }
+
+  .tutorial-toggle--bar {
+    display: none;
+  }
+
+  .tutorial-toggle--row {
+    display: inline-flex;
+    height: 40px;
   }
 
   .top-navbar--landing .top-navbar__inner {
@@ -487,6 +579,10 @@ html.gg-menu-open {
   /* Tight phones: codes only, the flags would crowd the bar. */
   .lang-switch__flag { display: none; }
   .lang-switch__button { padding-inline: 8px; }
+  /* Tight phones: dot + state only. */
+  .tutorial-toggle { gap: 5px; padding-inline: 9px; }
+  .tutorial-toggle__label { display: none; }
+  .tutorial-toggle__state { min-width: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -499,6 +595,8 @@ html.gg-menu-open {
   .view-switcher__button,
   .lang-switch__button,
   .lang-switch__flag,
+  .tutorial-toggle,
+  .tutorial-toggle__dot,
   .theme-toggle,
   .navbar-menu-button {
     transition: none;
