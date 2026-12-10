@@ -16,6 +16,17 @@ import {
   mergeLandFields,
   saveLandEdits,
 } from "./landPermitModel.js";
+import {
+  HORIZON_YEARS,
+  STRATEGIES,
+  coordinatesToTsv,
+  copyText,
+  investmentQuality,
+  projectInvestment,
+  valuationSummary,
+} from "./workspaceModel.js";
+import "./enterpriseStudio.css";
+import "./enterpriseWorkspace.css";
 
 // Tab labels come from translations (enterprise.tabs.<id>).
 const TABS = ["overview", "map", "charts", "land", "authorities", "export"];
@@ -142,15 +153,6 @@ export default function EnterpriseAnalyticsPanel({
         tier="enterprise"
       />
       {insights}
-      <div className="gg-card gg-enterprise-head">
-        <div>
-          <p className="gg-label">{t("enterprise.title")}</p>
-          <h2 className="gg-enterprise-head__title">{site.name}</h2>
-          <p className="gg-muted">
-            {t("enterprise.focusLine", { year: activeYear, region: site.region || t("enterprise.defaultRegion") })}
-          </p>
-        </div>
-      </div>
 
       <div role="tablist" className="gg-tabs">
         {TABS.map((id) => (
@@ -168,53 +170,25 @@ export default function EnterpriseAnalyticsPanel({
       </div>
 
       {tab === "overview" && (
-        <div className="gg-grid-2">
-          <div className="gg-card">
-            <h3 className="gg-card__title">{t("enterprise.overview.telemetrySummary")}</h3>
-            <div className="gg-rows">
-              <div className="gg-row"><span>{t("enterprise.overview.totalArea")}</span><span>{formatAreaM2(site.area_m2)}</span></div>
-              <div className="gg-row">
-                <MetricTooltip metric="signal">{t("enterprise.overview.signalStatus")}</MetricTooltip>
-                <span className={`gg-chip ${site.status === "amber" ? "gg-chip--amber" : "gg-chip--green"}`}>
-                  {site.status?.toUpperCase() || "STABLE"}
-                </span>
-              </div>
-              <div className="gg-row"><span>{t("enterprise.overview.ownership")}</span><span>{registryLoading ? "…" : registry?.ownership?.type ? t(`enterprise.ownershipShort.${registry.ownership.type}`) : t("common.unknown")}</span></div>
-              <div className="gg-row"><span>{t("enterprise.overview.permit")}</span><span>{registryLoading ? "…" : feasibility ? `${t(`enterprise.permitShort.${feasibility.status}`)} · ${feasibility.score}%` : t("common.notAvailable")}</span></div>
-              <div className="gg-row"><span>{t("enterprise.overview.crs")}</span><span>EPSG:4326 (WGS 84)</span></div>
-              <div className="gg-row"><span>{t("enterprise.overview.vertices")}</span><span>{t("enterprise.overview.verticesValue", { count: polygonLatLngs.length })}</span></div>
-            </div>
-          </div>
-
-          <div className="gg-card">
-            <h3 className="gg-card__title">{t("enterprise.overview.boundary")}</h3>
-            <div className="gg-table-scroll">
-              <table className="gg-table">
-                <thead>
-                  <tr>
-                    <th>{t("enterprise.overview.vertex")}</th>
-                    <th>{t("enterprise.overview.longitude")}</th>
-                    <th>{t("enterprise.overview.latitude")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rawCoords.map(([lon, lat], idx) => (
-                    <tr key={idx}>
-                      <td>#{idx + 1}</td>
-                      <td>{Number(lon).toFixed(5)}</td>
-                      <td>{Number(lat).toFixed(5)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
+        <OverviewTab
+          site={site}
+          registry={registry}
+          registryLoading={registryLoading}
+          insights={parcelInsights}
+          insightsLoading={insightsLoading}
+          feasibility={feasibility}
+          polygonCount={polygonLatLngs.length}
+          rawCoords={rawCoords}
+          onOpenLand={() => selectTab("land")}
+        />
       )}
 
       {tab === "map" && (
         <EnterpriseMap
           sites={mapSites}
+          baselineSite={site}
+          baselineInsights={parcelInsights}
+          baselineFeasibility={feasibility}
           selectedSiteId={site.id}
           onSelectSite={onSelectSite}
           activeYear={activeYear}
@@ -243,6 +217,270 @@ export default function EnterpriseAnalyticsPanel({
         />
       )}
       {tab === "export" && <ExportTab site={site} activeYear={activeYear} registry={registry} />}
+    </div>
+  );
+}
+const PERMIT_TONE = { likely: "passed", conditional: "action", unlikely: "blocked" };
+const PERMIT_KPI = { likely: "good", conditional: "warn", unlikely: "bad" };
+
+function useFormatters(language) {
+  return useMemo(() => {
+    const locale = language === "ro" ? "ro-RO" : "en-GB";
+    const eur = new Intl.NumberFormat(locale, { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+    const num = (digits = 0) => new Intl.NumberFormat(locale, { maximumFractionDigits: digits, minimumFractionDigits: digits });
+    return {
+      eur: (v) => (Number.isFinite(v) ? eur.format(v) : "—"),
+      eurCompact: (v) =>
+        Number.isFinite(v)
+          ? new Intl.NumberFormat(locale, { style: "currency", currency: "EUR", notation: "compact", maximumFractionDigits: 2 }).format(v)
+          : "—",
+      num: (v, digits = 0) => (Number.isFinite(v) ? num(digits).format(v) : "—"),
+      pct: (v, digits = 1) => (Number.isFinite(v) ? `${v >= 0 ? "+" : "−"}${num(digits).format(Math.abs(v * 100))}%` : "—"),
+    };
+  }, [language]);
+}
+
+// Overview: executive KPIs + investment / horizon estimator on top, real telemetry + boundary table below.
+function OverviewTab({ site, registry, registryLoading, insights, insightsLoading, feasibility, polygonCount, rawCoords, onOpenLand }) {
+  const { language, t } = useLanguage();
+  const f = useFormatters(language);
+  const [strategy, setStrategy] = useState("landBanking");
+  const [horizon, setHorizon] = useState(3);
+  const [copied, setCopied] = useState(null); // null | "ok" | "fail"
+
+  const areaM2 = Number.isFinite(insights?.area_m2) ? insights.area_m2 : site.area_m2;
+  const summary = useMemo(() => valuationSummary(insights?.valuation), [insights]);
+  const transit = insights?.transit || null;
+  const quality = investmentQuality({ feasibilityScore: feasibility?.score, transitScore: transit?.score });
+  const scenario = useMemo(
+    () => projectInvestment({ summary, strategy, horizon, feasibility }),
+    [summary, strategy, horizon, feasibility],
+  );
+  const pending = (loading) => (loading ? "…" : "—");
+
+  useEffect(() => {
+    if (!copied) return undefined;
+    const id = setTimeout(() => setCopied(null), 2200);
+    return () => clearTimeout(id);
+  }, [copied]);
+
+  async function copyCoordinates() {
+    const header = [t("enterprise.overview.vertex"), t("enterprise.overview.longitude"), t("enterprise.overview.latitude")];
+    const ok = await copyText(coordinatesToTsv(rawCoords, header));
+    setCopied(ok ? "ok" : "fail");
+  }
+
+  return (
+    <div className="gg-ov">
+      <div className="gg-kpis">
+        <div className="gg-kpi gg-kpi--accent">
+          <p className="gg-kpi__label">{t("enterprise.overview.kpiArea")}</p>
+          <p className="gg-kpi__value">{Number.isFinite(areaM2) ? `${f.num(areaM2)} m²` : "—"}</p>
+          <p className="gg-kpi__sub">{Number.isFinite(areaM2) ? `${f.num(areaM2 / 10000, 2)} ha` : t("common.notAvailable")}</p>
+        </div>
+        <div className="gg-kpi">
+          <p className="gg-kpi__label">{t("enterprise.overview.kpiValue")}</p>
+          <p className="gg-kpi__value">{summary ? `${f.num(summary.priceEurM2)} €/m²` : pending(insightsLoading)}</p>
+          <p className="gg-kpi__sub">
+            {summary
+              ? t("enterprise.overview.kpiValueSub", { total: f.eur(summary.totalEur), year: summary.latestYear })
+              : insightsLoading
+                ? t("enterprise.overview.loadingInsights")
+                : t("enterprise.overview.valuationMissing")}
+          </p>
+        </div>
+        <div className={`gg-kpi ${feasibility ? `gg-kpi--${PERMIT_KPI[feasibility.status]}` : ""}`}>
+          <p className="gg-kpi__label">{t("enterprise.overview.kpiPermit")}</p>
+          <p className="gg-kpi__value">{feasibility ? `${feasibility.score}%` : pending(registryLoading)}</p>
+          <p className="gg-kpi__sub gg-ov__kpi-sub">
+            {feasibility ? (
+              <>
+                <span className={`gg-status gg-status--${PERMIT_TONE[feasibility.status]}`}>
+                  {t(`enterprise.permitShort.${feasibility.status}`)}
+                </span>
+                <button type="button" className="gg-ov__link" onClick={onOpenLand}>
+                  {t("enterprise.overview.openLand")}
+                </button>
+              </>
+            ) : (
+              t("common.notAvailable")
+            )}
+          </p>
+        </div>
+        <div className={`gg-kpi ${transit ? (transit.score >= 50 ? "gg-kpi--good" : "gg-kpi--warn") : ""}`}>
+          <p className="gg-kpi__label">{t("enterprise.overview.kpiTransit")}</p>
+          <p className="gg-kpi__value">{transit ? `${transit.score} / 100` : pending(insightsLoading)}</p>
+          <p className="gg-kpi__sub">
+            {transit ? t(`enterprise.overview.transitLevel.${transit.level}`) : t("common.notAvailable")}
+          </p>
+        </div>
+      </div>
+
+      <section className="gg-card gg-card--featured gg-ov__calc" aria-labelledby="gg-ov-calc-title">
+        <div className="gg-ov__calc-head">
+          <div>
+            <p className="gg-charts__eyebrow">{t("enterprise.overview.calcEyebrow")}</p>
+            <h3 id="gg-ov-calc-title" className="gg-charts__title">{t("enterprise.overview.calcTitle")}</h3>
+            <p className="gg-charts__desc">
+              {summary && Number.isFinite(summary.cagr)
+                ? t("enterprise.overview.calcDesc", { from: summary.firstYear, to: summary.latestYear, rate: f.pct(summary.cagr) })
+                : t("enterprise.overview.calcDescMissing")}
+            </p>
+          </div>
+          <span className={`gg-quality gg-quality--${quality}`}>
+            <span className="gg-quality__dot" aria-hidden="true" />
+            {t(`enterprise.quality.${quality}`)}
+          </span>
+        </div>
+
+        <div className="gg-ov__controls">
+          <div className="gg-ov__control">
+            <MetricTooltip
+              metric="strategy"
+              className="gg-ov__tip"
+              askLabel={t("enterprise.overview.strategyAskLabel")}
+              askPrompt={t("enterprise.overview.strategyAskPrompt", {
+                name: site.name,
+                status: feasibility ? t(`enterprise.permitShort.${feasibility.status}`) : t("common.unknown"),
+                rate: summary && Number.isFinite(summary.cagr) ? f.pct(summary.cagr) : "—",
+              })}
+            >
+              <span className="gg-label">{t("enterprise.overview.strategy")}</span>
+            </MetricTooltip>
+            <div className="gg-seg" role="radiogroup" aria-label={t("enterprise.overview.strategy")}>
+              {STRATEGIES.map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="radio"
+                  aria-checked={strategy === id}
+                  className="gg-seg__btn"
+                  onClick={() => setStrategy(id)}
+                >
+                  {t(`enterprise.overview.strategies.${id}`)}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="gg-ov__control">
+            <MetricTooltip metric="horizon" className="gg-ov__tip" askAi={false}>
+              <span className="gg-label">{t("enterprise.overview.horizon")}</span>
+            </MetricTooltip>
+            <div className="gg-seg" role="radiogroup" aria-label={t("enterprise.overview.horizon")}>
+              {HORIZON_YEARS.map((y) => (
+                <button
+                  key={y}
+                  type="button"
+                  role="radio"
+                  aria-checked={horizon === y}
+                  className="gg-seg__btn gg-seg__btn--num"
+                  onClick={() => setHorizon(y)}
+                >
+                  {y}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {scenario ? (
+          <>
+            <div className="gg-ov__results">
+              <div className="gg-ov__result">
+                <span className="gg-label">{t("enterprise.overview.acquisition")}</span>
+                <strong>{f.eur(scenario.acquisition)}</strong>
+                <small>{`${f.num(summary.priceEurM2)} €/m²`}</small>
+              </div>
+              <div className="gg-ov__result gg-ov__result--main">
+                <MetricTooltip metric="projectedValue" className="gg-ov__tip" askAi={false}>
+                  <span className="gg-label">{t("enterprise.overview.projected", { count: horizon })}</span>
+                </MetricTooltip>
+                <strong>{f.eur(scenario.projected)}</strong>
+                <small>{`${f.num(scenario.projectedEurM2)} €/m²`}</small>
+              </div>
+              <div className={`gg-ov__result ${scenario.gain >= 0 ? "gg-ov__result--up" : "gg-ov__result--down"}`}>
+                <MetricTooltip metric="projectedAppreciation" className="gg-ov__tip" askAi={false}>
+                  <span className="gg-label">{t("enterprise.overview.appreciation")}</span>
+                </MetricTooltip>
+                <strong>{`${scenario.gain >= 0 ? "+" : "−"}${f.eur(Math.abs(scenario.gain))}`}</strong>
+                <small>{f.pct(scenario.gainPct)}</small>
+              </div>
+            </div>
+            <p className="gg-ov__note">
+              {strategy === "development"
+                ? t("enterprise.overview.noteDevelopment", {
+                    uplift: f.num(scenario.uplift * 100),
+                    status: feasibility ? t(`enterprise.permitShort.${feasibility.status}`) : t("common.unknown"),
+                    months: feasibility?.months || "—",
+                  })
+                : t("enterprise.overview.noteLandBanking", { rate: f.pct(scenario.annualRate) })}
+              {" "}
+              {t("enterprise.overview.disclaimer")}
+            </p>
+          </>
+        ) : (
+          <p className="gg-ov__empty">
+            {insightsLoading ? t("enterprise.overview.loadingInsights") : t("enterprise.overview.calcUnavailable")}
+          </p>
+        )}
+      </section>
+
+      <div className="gg-grid-2">
+        <div className="gg-card">
+          <h3 className="gg-card__title">{t("enterprise.overview.telemetrySummary")}</h3>
+          <div className="gg-rows">
+            <div className="gg-row"><span>{t("enterprise.overview.totalArea")}</span><span>{formatAreaM2(site.area_m2)}</span></div>
+            <div className="gg-row">
+              <MetricTooltip metric="signal">{t("enterprise.overview.signalStatus")}</MetricTooltip>
+              <span className={`gg-chip ${site.status === "amber" ? "gg-chip--amber" : "gg-chip--green"}`}>
+                {site.status?.toUpperCase() || "STABLE"}
+              </span>
+            </div>
+            <div className="gg-row"><span>{t("enterprise.overview.ownership")}</span><span>{registryLoading ? "…" : registry?.ownership?.type ? t(`enterprise.ownershipShort.${registry.ownership.type}`) : t("common.unknown")}</span></div>
+            <div className="gg-row"><span>{t("enterprise.overview.permit")}</span><span>{registryLoading ? "…" : feasibility ? `${t(`enterprise.permitShort.${feasibility.status}`)} · ${feasibility.score}%` : t("common.notAvailable")}</span></div>
+            <div className="gg-row"><span>{t("enterprise.overview.crs")}</span><span>EPSG:4326 (WGS 84)</span></div>
+            <div className="gg-row"><span>{t("enterprise.overview.vertices")}</span><span>{t("enterprise.overview.verticesValue", { count: polygonCount })}</span></div>
+          </div>
+        </div>
+
+        <div className="gg-card">
+          <div className="gg-ov__boundary-head">
+            <h3 className="gg-card__title">{t("enterprise.overview.boundary")}</h3>
+            <button
+              type="button"
+              className="gg-btn gg-btn--secondary gg-btn--sm"
+              onClick={copyCoordinates}
+              disabled={rawCoords.length === 0}
+            >
+              {copied === "ok"
+                ? t("enterprise.overview.copied")
+                : copied === "fail"
+                  ? t("enterprise.overview.copyFailed")
+                  : t("enterprise.overview.copyCoordinates")}
+            </button>
+          </div>
+          <div className="gg-table-scroll">
+            <table className="gg-table">
+              <thead>
+                <tr>
+                  <th>{t("enterprise.overview.vertex")}</th>
+                  <th>{t("enterprise.overview.longitude")}</th>
+                  <th>{t("enterprise.overview.latitude")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rawCoords.map(([lon, lat], idx) => (
+                  <tr key={idx}>
+                    <td>#{idx + 1}</td>
+                    <td>{Number(lon).toFixed(5)}</td>
+                    <td>{Number(lat).toFixed(5)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

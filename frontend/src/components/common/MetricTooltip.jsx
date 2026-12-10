@@ -33,8 +33,10 @@ function placePopover(trigger) {
  *
  * Usage: <MetricTooltip metric="ndvi">NDVI</MetricTooltip>
  *        <MetricTooltip metric="sar" />            (icon only)
+ *        <MetricTooltip metric="horizon" askAi={false} />   (no "Ask AI" link)
+ * Optional `askPrompt` / `askLabel` replace the default starter question and link text.
  */
-export default function MetricTooltip({ metric, children, className = "" }) {
+export default function MetricTooltip({ metric, children, className = "", askAi: showAskAi = true, askPrompt, askLabel }) {
   const { t } = useLanguage();
   const [position, setPosition] = useState(null);
   const triggerRef = useRef(null);
@@ -94,7 +96,7 @@ export default function MetricTooltip({ metric, children, className = "" }) {
   };
 
   const askAi = () => {
-    requestAskAi(t("metrics.askPrompt", { metric: name }));
+    requestAskAi(askPrompt || t("metrics.askPrompt", { metric: name }));
     hide();
   };
 
@@ -142,9 +144,11 @@ export default function MetricTooltip({ metric, children, className = "" }) {
             <p className="gg-metric-pop__text">{t(`metrics.${metric}.what`)}</p>
             <p className="gg-metric-pop__label">{t("metrics.readLabel")}</p>
             <p className="gg-metric-pop__text">{t(`metrics.${metric}.read`)}</p>
-            <button type="button" className="gg-metric-pop__ask" onClick={askAi}>
-              {t("metrics.askAi", { metric: name })}
-            </button>
+            {showAskAi && (
+              <button type="button" className="gg-metric-pop__ask" onClick={askAi}>
+                {askLabel || t("metrics.askAi", { metric: name })}
+              </button>
+            )}
           </div>,
           document.body,
         )}
