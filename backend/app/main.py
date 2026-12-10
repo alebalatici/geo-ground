@@ -8,6 +8,7 @@ from app.db.session import init_db
 from app.integrations.gee.client import init_gee, check_gee_connection, GEEClientError
 from app.api.v1.router import api_router
 from app.services.startup_seed import seed_if_empty
+from app.services.site_cleanup import purge_legacy_test_sites, purge_stale_session_sites
 
 logger = logging.getLogger("uvicorn")
 settings = get_settings()
@@ -23,12 +24,27 @@ async def lifespan(app: FastAPI):
         # Creates the PostGIS extension and any missing table, then adds missing columns.
         # Before, only the columns were patched, so a fresh database had no tables at all.
         init_db()
+    except Exception as e:
+        logger.error(f"Could not initialise the database: {e}")
+    try:
+        # Purge before seeding: if only test parcels were left, the defaults are seeded again.
+        if settings.PURGE_LEGACY_TEST_SITES:
+            removed = purge_legacy_test_sites()
+            if removed:
+                logger.info(
+                    "Removed %d legacy test parcel(s): %s",
+                    len(removed), ", ".join(name for _, name in removed),
+                )
+        purge_stale_session_sites()
+    except Exception as e:
+        logger.error(f"Could not purge test / expired session parcels: {e}")
+    try:
         if settings.AUTO_SEED_EMPTY_DB:
             created = seed_if_empty()
             if created:
                 logger.info(f"Empty database: seeded {created} initial sites.")
     except Exception as e:
-        logger.error(f"Could not initialise or seed the database: {e}")
+        logger.error(f"Could not seed the database: {e}")
     yield
 
 app = FastAPI(

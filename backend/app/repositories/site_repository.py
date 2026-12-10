@@ -1,9 +1,9 @@
-from datetime import date
+from datetime import date, datetime
 import math
 from typing import Sequence, Any
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import delete, or_, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session, selectinload
@@ -54,7 +54,8 @@ class SiteRepository:
         self.db = db
 
     def create_site(self, *, name: str, city: str, category: SiteCategory,
-                    area_hectares: float, geojson_boundary: dict, metadata_json: dict | None = None) -> MonitoredSite:
+                    area_hectares: float, geojson_boundary: dict, metadata_json: dict | None = None,
+                    session_id: str | None = None, color: str | None = None) -> MonitoredSite:
         """
         Create and persist a new monitored site with its spatial boundary.
         Converts the input GeoJSON polygon into a PostGIS-compatiblw WKT element
@@ -65,6 +66,8 @@ class SiteRepository:
         :param area_hectares: surface area of the site in hectares
         :param geojson_boundary: GeoJSON polygon defining the site's boundary
         :param metadata_json: optional metadata associated with the site (e.g. estimated Euro/sqm, zoning notes)
+        :param session_id: browser session that drew the site; None for official default parcels
+        :param color: polygon colour (#RRGGBB) chosen by the user
         :return: the newly created MonitoredSite object
         """
         wkt_boundary = geojson_polygon_to_wkt_element(geojson_boundary, srid=4326)
@@ -76,6 +79,8 @@ class SiteRepository:
             boundary=wkt_boundary,
             # The column is NOT NULL: an explicit None would bypass the Python-side default.
             metadata_json=metadata_json or {},
+            session_id=session_id,
+            color=color,
         )
         self.db.add(site)
         self._commit()
@@ -107,21 +112,69 @@ class SiteRepository:
         )
         return self.db.scalars(stmt).first()
 
-    def list_sites(self, city: str | None = None) -> Sequence[MonitoredSite]:
+    def list_sites(self, city: str | None = None, session_id: str | None = None,
+                   all_sessions: bool = False) -> Sequence[MonitoredSite]:
         """
-        List all monitored sites, optionally filtered by city.
+        List monitored sites, optionally filtered by city.
+        By default only the official parcels (session_id IS NULL) plus the parcels of `session_id`
+        are returned, so parcels drawn in other browser sessions never leak.
         Eagerly loads the alerts for each site and orders the results from newest to oldest.
         :param city: optional city name for case-insensitive filtering
+        :param session_id: the caller's browser session; None returns only the default parcels
+        :param all_sessions: True returns every site (internal use: seeding, maintenance)
         :return: a sequence of MonitoredSite instances matching the filter criteria
         """
         stmt = (
             select(MonitoredSite)
             .options(selectinload(MonitoredSite.alerts))
         )
+        if not all_sessions:
+            if session_id:
+                stmt = stmt.where(or_(MonitoredSite.session_id.is_(None), MonitoredSite.session_id == session_id))
+            else:
+                stmt = stmt.where(MonitoredSite.session_id.is_(None))
         if city:
             stmt = stmt.where(MonitoredSite.city.ilike(_escape_like(city.strip()), escape="\\"))
         stmt = stmt.order_by(MonitoredSite.created_at.desc())
         return self.db.scalars(stmt).all()
+
+    def delete_session_sites(self, session_id: str) -> list[tuple[uuid.UUID, str]]:
+        """
+        Delete every parcel drawn in one browser session (never a default parcel).
+        Snapshots and alerts go with them (ON DELETE CASCADE).
+        :return: (id, name) of each deleted site
+        """
+        return self._delete_where(MonitoredSite.session_id == session_id)
+
+    def delete_session_sites_created_before(self, cutoff: datetime) -> list[tuple[uuid.UUID, str]]:
+        """
+        Delete session parcels older than `cutoff` (safety net for sessions that never said goodbye).
+        :return: (id, name) of each deleted site
+        """
+        return self._delete_where(
+            MonitoredSite.session_id.is_not(None), MonitoredSite.created_at < cutoff
+        )
+
+    def list_unscoped_sites(self) -> Sequence[MonitoredSite]:
+        """All sites without a session (the default parcels plus any legacy test parcel)."""
+        stmt = select(MonitoredSite).where(MonitoredSite.session_id.is_(None)).order_by(MonitoredSite.name)
+        return self.db.scalars(stmt).all()
+
+    def delete_sites_by_ids(self, site_ids: list[uuid.UUID]) -> list[tuple[uuid.UUID, str]]:
+        """Delete the given sites. :return: (id, name) of each deleted site"""
+        if not site_ids:
+            return []
+        return self._delete_where(MonitoredSite.id.in_(site_ids))
+
+    def _delete_where(self, *conditions: Any) -> list[tuple[uuid.UUID, str]]:
+        stmt = delete(MonitoredSite).where(*conditions).returning(MonitoredSite.id, MonitoredSite.name)
+        try:
+            rows = [(row[0], row[1]) for row in self.db.execute(stmt)]
+        except SQLAlchemyError:
+            self.db.rollback()
+            raise
+        self._commit()
+        return rows
 
     def upsert_snapshots(self, site_id: uuid.UUID, snapshot_data: list[dict],) -> int:
         """

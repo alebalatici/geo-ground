@@ -35,6 +35,10 @@ class Settings(BaseSettings):
         default=True,
         description="Insert the built-in demo hubs on startup when there are no monitored sites",
     )
+    PURGE_LEGACY_TEST_SITES: bool = Field(
+        default=True,
+        description="On startup, delete sites without a session that are not official default seeds",
+    )
 
     # LLM Integration
     GROQ_API_KEY: str | None = None

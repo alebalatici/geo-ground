@@ -12,11 +12,13 @@ export async function apiRequest(path, { timeoutMs = API_REQUEST_SETTINGS.timeou
 
   try {
     const response = await fetch(`${BASE_URL}${cleanPath}`, {
+      ...options,
+      // After ...options, so extra headers (e.g. X-Session-Id) are merged instead of
+      // replacing Content-Type.
       headers: {
         "Content-Type": "application/json",
         ...(options.headers || {}),
       },
-      ...options,
       signal: controller.signal,
     });
 

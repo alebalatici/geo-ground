@@ -1,5 +1,6 @@
 import { API_REQUEST_SETTINGS } from "../config/apiConfig.js";
-import { apiGet, apiPost } from "./client";
+import { apiGet, apiPost, apiRequest } from "./client";
+import { sessionHeaders } from "./session.js";
 import { MOCK_SITES, MOCK_AI_SUMMARY } from "./mockData";
 
 const SIGNAL_TITLES = {
@@ -44,6 +45,8 @@ export function mapBackendSiteToFrontend(site) {
     name: site.name,
     region: site.city,
     sector_type: site.sector_type,
+    color: site.color || null,
+    is_default: site.is_default !== false,
     status: severity === "amber" || severity === "red" ? "amber" : "green",
     area_m2: site.area_hectares ? Math.round(site.area_hectares * 10000) : 0,
     area_hectares: site.area_hectares,
@@ -57,7 +60,7 @@ export function mapBackendSiteToFrontend(site) {
 export async function fetchSites(city = null) {
   try {
     const query = city ? `/sites?city=${encodeURIComponent(city)}` : "/sites";
-    const rawSites = await apiGet(query);
+    const rawSites = await apiRequest(query, { method: "GET", headers: sessionHeaders() });
     const data = Array.isArray(rawSites) ? rawSites.map(mapBackendSiteToFrontend) : [];
     return { data, source: "api" };
   } catch (err) {
@@ -141,15 +144,15 @@ function readErrorDetail(err) {
   return null;
 }
 
-export async function createSite({ name, city, sectorType, ring }) {
+export async function createSite({ name, color, ring }) {
   try {
+    // City / county are resolved by the backend from the polygon itself.
     const raw = await apiPost("/sites", {
       name,
-      city,
-      sector_type: sectorType,
+      color,
       geometry: { type: "Polygon", coordinates: [ring] },
       run_live_gee: true,
-    }, { timeoutMs: API_REQUEST_SETTINGS.createSiteTimeoutMs });
+    }, { timeoutMs: API_REQUEST_SETTINGS.createSiteTimeoutMs, headers: sessionHeaders() });
     return mapBackendSiteToFrontend(raw);
   } catch (err) {
     throw new Error(readErrorDetail(err) || "The site could not be saved. Is the backend running?", {

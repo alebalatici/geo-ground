@@ -27,6 +27,12 @@ NEW_ALERT_COLUMNS = {
 }
 
 
+NEW_SITE_COLUMNS = {
+    "session_id": "VARCHAR(64)",
+    "color": "VARCHAR(7)",
+}
+
+
 def add_missing_columns() -> None:
     """
     Adds columns that were added to the models after a database was first created.
@@ -39,6 +45,13 @@ def add_missing_columns() -> None:
             return
         for name, sql_type in NEW_ALERT_COLUMNS.items():
             conn.execute(text(f"ALTER TABLE site_alerts ADD COLUMN IF NOT EXISTS {name} {sql_type}"))
+        if conn.execute(text("SELECT to_regclass('monitored_sites')")).scalar() is None:
+            return
+        for name, sql_type in NEW_SITE_COLUMNS.items():
+            conn.execute(text(f"ALTER TABLE monitored_sites ADD COLUMN IF NOT EXISTS {name} {sql_type}"))
+        conn.execute(text(
+            "CREATE INDEX IF NOT EXISTS ix_monitored_sites_session_id ON monitored_sites (session_id)"
+        ))
 
 def init_db() -> None:
     """Ensure PostGIS extension is active and create tables if missing."""

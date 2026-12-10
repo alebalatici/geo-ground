@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
 from fastapi.responses import StreamingResponse
 
 from app.api.v1.dependencies import get_parcel_insight_service, get_site_service
@@ -17,6 +17,8 @@ from app.services.site_service import InvalidSitePolygonError, SiteService
 
 router = APIRouter(prefix="/sites", tags=["Sites & EO Telemetry"])
 
+SESSION_HEADER = "X-Session-Id"
+
 
 @router.get(
     "",
@@ -28,11 +30,15 @@ def list_sites(
         default=None,
         description="Filter parcels by Romanian hub city (e.g., Cluj-Napoca, Bucharest, Timișoara).",
     ),
+    x_session_id: str | None = Header(default=None, alias=SESSION_HEADER),
     service: SiteService = Depends(get_site_service),
 ) -> list[SiteListItemResponse]:
     """
-    Return all monitored parcels with GeoJSON polygons and latest alert badges.
+    Return the default parcels plus the caller's session parcels, with GeoJSON polygons and
+    latest alert badges. Parcels drawn in other browser sessions are never returned.
     """
+    if x_session_id:
+        return service.list_monitored_sites(city=city, session_id=x_session_id)
     return service.list_monitored_sites(city=city)
 
 
@@ -44,18 +50,59 @@ def list_sites(
 )
 def create_site(
     payload: SiteCreateRequest,
+    x_session_id: str | None = Header(default=None, alias=SESSION_HEADER),
     service: SiteService = Depends(get_site_service),
 ) -> SiteDetailResponse:
     """
     Validate GeoJSON polygon within Romania bounds, store in PostGIS, and run EO pipeline.
+    The parcel belongs to the X-Session-Id session and is removed when that session ends.
     """
     try:
-        return service.create_and_analyze_site(payload)
+        return service.create_and_analyze_site(payload, session_id=x_session_id)
     except InvalidSitePolygonError as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=str(exc),
         ) from exc
+
+
+def _end_session(
+    service: SiteService, header_id: str | None, query_id: str | None
+) -> dict[str, int]:
+    session_id = header_id or query_id
+    if not session_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Send the session id in the {SESSION_HEADER} header or the session_id query parameter.",
+        )
+    return {"deleted": service.delete_session_sites(session_id)}
+
+
+@router.delete(
+    "/session",
+    summary="Delete the parcels drawn in one browser session",
+)
+def delete_session_sites(
+    session_id: str | None = Query(default=None, description="Session id, for clients that cannot set headers."),
+    x_session_id: str | None = Header(default=None, alias=SESSION_HEADER),
+    service: SiteService = Depends(get_site_service),
+) -> dict[str, int]:
+    """
+    Remove every non-default parcel created with this session id. Default parcels are never touched.
+    """
+    return _end_session(service, x_session_id, session_id)
+
+
+@router.post(
+    "/session/end",
+    summary="Same as DELETE /sites/session, for navigator.sendBeacon (which can only POST)",
+)
+def end_session_beacon(
+    session_id: str | None = Query(default=None),
+    x_session_id: str | None = Header(default=None, alias=SESSION_HEADER),
+    service: SiteService = Depends(get_site_service),
+) -> dict[str, int]:
+    return _end_session(service, x_session_id, session_id)
 
 
 @router.post(

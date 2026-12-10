@@ -7,7 +7,7 @@ import math
 import re
 import unicodedata
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 from sqlalchemy.orm import Session
 
 from sqlalchemy.exc import SQLAlchemyError
@@ -15,6 +15,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.integrations.gee.client import GEEClientError
 from app.integrations.gee.aggregator import bundle_to_snapshot_rows, fetch_full_site_telemetry
 from app.integrations.gee.validator import InvalidPolygonError, validate_romania_polygon
+from app.integrations.osm import nominatim
 from app.models.geometry_utils import wkb_element_to_geojson
 from app.models.spatial import SiteCategory
 from app.repositories.site_repository import SiteRepository
@@ -30,11 +31,24 @@ from app.schemas.site import (
 )
 from app.services.alert_engine import evaluate_site_anomalies
 from app.services.intelligence_service import SiteNotFoundError
+from app.services.parcel_valuation import locate_from_bounds
 
 
 logger = logging.getLogger(__name__)
 
 LIVE_RECENT_DAYS = 365
+
+# Browser session ids are crypto.randomUUID() values; anything else is ignored.
+SESSION_ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
+FALLBACK_CITY = "România"
+
+
+def normalize_session_id(value: str | None) -> str | None:
+    """Return a safe session id, or None when the header is missing or malformed."""
+    if not value:
+        return None
+    value = value.strip()
+    return value if SESSION_ID_PATTERN.match(value) else None
 
 
 class InvalidSitePolygonError(Exception):
@@ -56,12 +70,13 @@ class SiteService:
         self.site_repo = site_repository or SiteRepository(db=self.db)
 
     def list_monitored_sites(
-        self, city: str | None = None
+        self, city: str | None = None, session_id: str | None = None
     ) -> list[SiteListItemResponse]:
         """
-        Return all monitored parcels (optionally filtered by city) with latest alerts.
+        Return the default parcels plus the caller's own session parcels (optionally filtered by city).
+        Parcels drawn in other browser sessions are never returned.
         """
-        sites = self.site_repo.list_sites(city=city)
+        sites = self.site_repo.list_sites(city=city, session_id=normalize_session_id(session_id))
         return [self._serialize_site_item(site) for site in sites]
 
     def get_monitored_site(self, site_id: UUID | str) -> SiteDetailResponse:
@@ -89,11 +104,13 @@ class SiteService:
         )
 
     def create_and_analyze_site(
-        self, payload: SiteCreateRequest
+        self, payload: SiteCreateRequest, session_id: str | None = None
     ) -> SiteDetailResponse:
         """
         Validate a custom GeoJSON polygon, persist in PostGIS, and run EO + Alert pipeline.
+        The site belongs to the caller's browser session and is deleted when that session ends.
         :param payload: the SiteCreateRequest payload
+        :param session_id: the X-Session-Id of the caller
         """
         geojson_dict = payload.geometry.model_dump()
         try:
@@ -109,14 +126,21 @@ class SiteService:
 
         category = self._resolve_site_category(payload.sector_type)
 
+        city = payload.city or self._resolve_city(payload.geometry.coordinates)
+        # A user parcel is never a default parcel: without a valid session it gets a private one,
+        # so it is hidden from every list and removed by the 24 h startup purge.
+        owner_session = normalize_session_id(session_id) or uuid4().hex
+
         try:
             site = self.site_repo.create_site(
                 name=payload.name,
-                city=payload.city,
+                city=city,
                 category=category,
                 area_hectares=area_ha or 10.0,
                 geojson_boundary=geojson_dict,
                 metadata_json={"sector": payload.sector_type} if payload.sector_type else None,
+                session_id=owner_session,
+                color=payload.color.lower(),
             )
         except ValueError as exc:
             # e.g. a self-intersecting ring that passes the bounds check but is not a valid polygon
@@ -130,6 +154,41 @@ class SiteService:
                 logger.warning("Site %s saved without satellite data: %s", site.id, exc)
 
         return self.get_monitored_site(site.id)
+
+    def delete_session_sites(self, session_id: str | None) -> int:
+        """
+        Delete the parcels drawn in one browser session. Default parcels are never touched.
+        :return: number of deleted sites (0 for a missing / malformed session id)
+        """
+        session = normalize_session_id(session_id)
+        if session is None:
+            return 0
+        deleted = self.site_repo.delete_session_sites(session)
+        if deleted:
+            logger.info("Session ended: removed %d parcel(s).", len(deleted))
+        return len(deleted)
+
+    @staticmethod
+    def _resolve_city(coordinates: list[list[list[float]]]) -> str:
+        """
+        City / locality of a drawn polygon, from its centre: Nominatim first, then the offline
+        bounding boxes of the main hubs, then a generic fallback. Never raises.
+        """
+        ring = coordinates[0] if coordinates else []
+        points = ring[:-1] if len(ring) > 1 and ring[0] == ring[-1] else ring
+        if not points:
+            return FALLBACK_CITY
+        lon = sum(p[0] for p in points) / len(points)
+        lat = sum(p[1] for p in points) / len(points)
+        try:
+            found = nominatim.reverse_geocode(lat, lon)
+            name = found.get("locality") or found.get("county")
+            if name:
+                return str(name)[:80]
+        except Exception as exc:  # network / parsing: fall back to offline bounds
+            logger.info("Reverse geocoding unavailable for a new site: %s", exc)
+        fallback = locate_from_bounds(lat, lon) or {}
+        return str(fallback.get("locality") or fallback.get("county") or FALLBACK_CITY)[:80]
 
     def _load_live_telemetry(self, site_id: UUID, polygon_coords: list[list[list[float]]]) -> int:
         """
@@ -427,6 +486,8 @@ class SiteService:
             geometry=geojson,
             latest_alert=alert_schema,
             created_at=getattr(site, "created_at", None),
+            color=color if isinstance(color := getattr(site, "color", None), str) else None,
+            is_default=not isinstance(getattr(site, "session_id", None), str),
         )
 
     @staticmethod

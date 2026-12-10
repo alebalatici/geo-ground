@@ -209,16 +209,20 @@ export default function MapPanel({
                 {parsedSites.map((site) => {
                   const isAmber = site.status === "amber";
                   const isSelected = site.id === selectedSite?.id;
+                  // User parcels use their chosen colour; an amber alert is still shown
+                  // by a dashed border (and in the popup / status badges).
+                  const strokeColor = site.color || (isAmber ? SITE_COLORS.amber : SITE_COLORS.green);
 
                   return (
                     <Polygon
                       key={site.id}
                       positions={site.latLngs}
                       pathOptions={{
-                        color: isAmber ? SITE_COLORS.amber : SITE_COLORS.green,
-                        fillColor: isAmber ? SITE_COLORS.amber : SITE_COLORS.green,
-                        fillOpacity: isSelected ? 0.35 : 0.18,
+                        color: strokeColor,
+                        fillColor: strokeColor,
+                        fillOpacity: site.color ? (isSelected ? 0.28 : 0.14) : isSelected ? 0.35 : 0.18,
                         weight: isSelected ? 3 : 2,
+                        dashArray: site.color && isAmber ? "6 4" : undefined,
                       }}
                       eventHandlers={{
                         click: () => {

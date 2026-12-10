@@ -58,6 +58,13 @@ class MonitoredSite(Base):
         nullable=False,
     )
 
+    # NULL = official default parcel (seeded). Otherwise the browser session that drew it:
+    # such parcels are only listed for that session and are removed when it ends.
+    session_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+
+    # Polygon colour chosen by the user (#RRGGBB). NULL = colour by alert status.
+    color: Mapped[str | None] = mapped_column(String(7), nullable=True)
+
     # Cached valuation & metadata context (e.g. estimated EUR/sqm, zoning notes)
     metadata_json: Mapped[dict[str, Any]] = mapped_column(
         JSONB, nullable=False, default=dict

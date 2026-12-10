@@ -3,6 +3,9 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+DEFAULT_SITE_COLOR = "#10b981"
+HEX_COLOR_PATTERN = r"^#[0-9a-fA-F]{6}$"
+
 class GeoJSONPolygon(BaseModel):
     """
     RFC 7946 GeoJSON Polygon geometry in EPSG:4326 ([lon, lat]).
@@ -24,11 +27,20 @@ class SiteCreateRequest(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
     name: str = Field(..., min_length=2, max_length=160)
-    city: str = Field(..., min_length=2, max_length=80)
-    sector_type: str = Field(
-        default="Industrial & Logistics",
+    city: str | None = Field(
+        default=None,
         max_length=80,
-        description="CRE asset class (e.g., Industrial & Logistics, Retail Park, Mixed-Use).",
+        description="Optional: resolved from the polygon (reverse geocoding) when omitted.",
+    )
+    sector_type: str | None = Field(
+        default=None,
+        max_length=80,
+        description="Optional CRE asset class (e.g., Industrial & Logistics, Retail Park). Defaults to Industrial.",
+    )
+    color: str = Field(
+        default=DEFAULT_SITE_COLOR,
+        pattern=HEX_COLOR_PATTERN,
+        description="Polygon colour on the map, as #RRGGBB.",
     )
     geometry: GeoJSONPolygon
     run_live_gee: bool = Field(
@@ -71,6 +83,8 @@ class SiteListItemResponse(BaseModel):
     geometry: dict[str, Any]
     latest_alert: AlertSummarySchema
     created_at: datetime | None = None
+    color: str | None = Field(default=None, description="User-chosen polygon colour (#RRGGBB); None = status colour.")
+    is_default: bool = Field(default=True, description="True for official parcels, False for session parcels.")
 
 
 class SiteDetailResponse(SiteListItemResponse):

@@ -304,7 +304,10 @@ def seed_romania_hubs(
                 category=hub["category"],
                 area_hectares=hub["area_hectares"],
                 geojson_boundary=hub["geometry"],
-                metadata_json=hub["metadata"],
+                # default_seed + session_id=None mark the official parcels: the startup purge
+                # (app/services/site_cleanup.py) never removes them.
+                metadata_json={**(hub.get("metadata") or {}), "default_seed": True},
+                session_id=None,
             )
 
             if not use_live_gee:
