@@ -210,7 +210,7 @@ export default function SiteDetailsCard({ site, loading, activeYear = 2026, tier
   const hasPolygon = useMemo(() => Array.isArray(site?.polygon) && site.polygon.length >= 4, [site]);
 
   return (
-    <div className="gg-card">
+    <div className="gg-card gg-card--featured gg-details-card">
       <div className="gg-card__head">
         <h2 className="gg-card__title">{t("siteDetails.title")}</h2>
         {site && (
@@ -231,35 +231,39 @@ export default function SiteDetailsCard({ site, loading, activeYear = 2026, tier
             <p className="gg-muted">{site.city || site.region || "—"}</p>
           </div>
 
-          {hasPolygon && (
+          {(hasPolygon || zoning) && (
             <div className="gg-details__grid">
-              <LocationBox site={site} insights={insights} t={t} locale={locale} />
-              <TransitBox insights={insights} t={t} locale={locale} />
-              <ValuationBox
-                insights={insights}
-                activeYear={activeYear}
-                tier={tier}
-                onRequestUpgrade={onRequestUpgrade}
-                t={t}
-                locale={locale}
-              />
-            </div>
-          )}
+              {hasPolygon && (
+                <>
+                  <LocationBox site={site} insights={insights} t={t} locale={locale} />
+                  <TransitBox insights={insights} t={t} locale={locale} />
+                  <ValuationBox
+                    insights={insights}
+                    activeYear={activeYear}
+                    tier={tier}
+                    onRequestUpgrade={onRequestUpgrade}
+                    t={t}
+                    locale={locale}
+                  />
+                </>
+              )}
 
-          {zoning && (
-            <div className="gg-card gg-card--inset gg-details__box">
-              <p className="gg-label">{t("siteDetails.zoningTitle")}</p>
-              <div className="gg-rows">
-                <div className="gg-row"><span>{t("siteDetails.land")}</span><span>{zoning.landStatus}</span></div>
-                <div className="gg-row"><span>{t("siteDetails.urbanismPlan")}</span><span>{zoning.urbanismDoc || t("common.none")}</span></div>
-                <div className="gg-row"><span>{t("siteDetails.floodRisk")}</span><span>{yesNo(zoning.floodZone)}</span></div>
-                <div className="gg-row"><span>{t("siteDetails.protectedArea")}</span><span>{zoning.protectedArea === "none" ? t("common.no") : t(`siteDetails.protectedValues.${zoning.protectedArea}`)}</span></div>
-                <div className="gg-row"><span>{t("siteDetails.utilities")}</span><span>{yesNo(zoning.utilities)}</span></div>
-                <div className="gg-row"><span>{t("siteDetails.roadAccess")}</span><span>{yesNo(zoning.roadAccess)}</span></div>
-              </div>
-              <p className="gg-muted gg-details__note">
-                {t("siteDetails.note")}
-              </p>
+              {zoning && (
+                <div className="gg-card gg-card--inset gg-details__box">
+                  <p className="gg-label">{t("siteDetails.zoningTitle")}</p>
+                  <div className="gg-rows">
+                    <div className="gg-row"><span>{t("siteDetails.land")}</span><span>{zoning.landStatus}</span></div>
+                    <div className="gg-row"><span>{t("siteDetails.urbanismPlan")}</span><span>{zoning.urbanismDoc || t("common.none")}</span></div>
+                    <div className="gg-row"><span>{t("siteDetails.floodRisk")}</span><span>{yesNo(zoning.floodZone)}</span></div>
+                    <div className="gg-row"><span>{t("siteDetails.protectedArea")}</span><span>{zoning.protectedArea === "none" ? t("common.no") : t(`siteDetails.protectedValues.${zoning.protectedArea}`)}</span></div>
+                    <div className="gg-row"><span>{t("siteDetails.utilities")}</span><span>{yesNo(zoning.utilities)}</span></div>
+                    <div className="gg-row"><span>{t("siteDetails.roadAccess")}</span><span>{yesNo(zoning.roadAccess)}</span></div>
+                  </div>
+                  <p className="gg-muted gg-details__note">
+                    {t("siteDetails.note")}
+                  </p>
+                </div>
+              )}
             </div>
           )}
 

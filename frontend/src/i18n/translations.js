@@ -411,6 +411,85 @@ const en = {
     observations: '{count} obs',
     loading: 'Loading timeline…',
     empty: 'No archived telemetry for {year}.',
+    showRaw: 'Show raw year telemetry',
+    hideRaw: 'Hide raw year telemetry',
+  },
+
+  tierStatement: {
+    executive: {
+      eyebrow: 'Executive intelligence',
+      title: 'For curious minds. Built for rapid clarity.',
+      subtitle:
+        'Verify ground activity, parcel valuation benchmarks, and AI-distilled satellite signals before committing time or capital.',
+    },
+    enterprise: {
+      eyebrow: 'Enterprise due diligence suite',
+      title: 'Big decisions demand ground truth.',
+      subtitle:
+        'Institutional-grade geospatial intelligence: 26 years of multi-sensor telemetry, 50 km regional market comparisons, automated urbanism permitting, and investor-ready dossiers.',
+    },
+  },
+
+  lockedTabs: {
+    eyebrow: 'Enterprise workspace',
+    title: 'Go deeper with the full due diligence suite',
+    hint: 'Pick a tab to preview what Enterprise unlocks for this parcel.',
+    lockedBadge: 'Locked',
+    badge: 'Enterprise only',
+    upgrade: 'Upgrade to Enterprise',
+    switchView: 'Explore the Enterprise view',
+    close: 'Close preview',
+    previewLabel: 'Blurred preview of the Enterprise {tab} tab',
+    tabs: {
+      overview: {
+        title: 'Investment KPIs & Horizon Estimator',
+        bullets: [
+          'Area, €/m² benchmark, permit score and transit score in one glance',
+          'Land banking vs. development scenarios over 1–10 year horizons',
+          'CAGR-based projection built on the parcel valuation history',
+        ],
+      },
+      map: {
+        title: 'Spatial 50 km Market Comparison',
+        bullets: [
+          'Compare any parcel against every monitored site within 50 km',
+          'Investment-quality colouring drawn directly on the map',
+          'Pin-to-parcel comparison card: price, permit and transit side by side',
+        ],
+      },
+      charts: {
+        title: '2000–2026 Multi-Sensor Satellite Charts',
+        bullets: [
+          '26 years of NDVI, Sentinel-1 SAR and Landsat LST on one timeline',
+          'Valuation history overlaid on ground-activity signals',
+          'One-click "Analyze with AI" on any chart',
+        ],
+      },
+      land: {
+        title: 'Automated Permit Feasibility Engine',
+        bullets: [
+          'Registry, zoning and constraint checks scored automatically',
+          'Editable land fields with an instant feasibility recalculation',
+          'Estimated permitting timeline and the blockers to clear first',
+        ],
+      },
+      authorities: {
+        title: 'Romanian Urbanism & ANCPI Document Drafter',
+        bullets: [
+          'Certificat de urbanism and ANCPI extract requests drafted for you',
+          'Pre-filled with parcel, county and cadastral details',
+          'Ready to copy, print or send to the right authority',
+        ],
+      },
+      export: {
+        title: 'Investor A4 PDF Dossier',
+        bullets: [
+          'Investor-ready A4 report with maps, telemetry and valuation',
+          'Permit feasibility and risk summary on a single page',
+          'Branded export to share with partners, banks and boards',
+        ],
+      },
+    },
   },
 
   brief: {
@@ -1541,6 +1620,85 @@ const ro = {
     observations: '{count} obs.',
     loading: 'Se încarcă cronologia…',
     empty: 'Nu există telemetrie arhivată pentru {year}.',
+    showRaw: 'Arată telemetria brută a anului',
+    hideRaw: 'Ascunde telemetria brută a anului',
+  },
+
+  tierStatement: {
+    executive: {
+      eyebrow: 'Inteligență executive',
+      title: 'Pentru minți curioase. Creat pentru claritate rapidă.',
+      subtitle:
+        'Verifică activitatea din teren, reperele de evaluare și semnalele satelitare sintetizate de AI înainte să investești timp sau capital.',
+    },
+    enterprise: {
+      eyebrow: 'Suită Enterprise due diligence',
+      title: 'Deciziile mari cer adevărul din teren.',
+      subtitle:
+        'Inteligență geospațială la standard instituțional: 26 de ani de telemetrie multi-senzor, comparații regionale pe 50 km, documentație automată de urbanism și dosare gata pentru investitori.',
+    },
+  },
+
+  lockedTabs: {
+    eyebrow: 'Spațiu de lucru Enterprise',
+    title: 'Mergi mai departe cu suita completă de due diligence',
+    hint: 'Alege un tab pentru a vedea ce deblochează Enterprise pentru această parcelă.',
+    lockedBadge: 'Blocat',
+    badge: 'Doar Enterprise',
+    upgrade: 'Treci la Enterprise',
+    switchView: 'Explorează modul Enterprise',
+    close: 'Închide previzualizarea',
+    previewLabel: 'Previzualizare estompată a tabului Enterprise {tab}',
+    tabs: {
+      overview: {
+        title: 'Indicatori de investiție și estimator pe orizont',
+        bullets: [
+          'Suprafață, reper €/m², scor de autorizare și scor de transport dintr-o privire',
+          'Scenarii de păstrare a terenului vs. dezvoltare pe orizonturi de 1–10 ani',
+          'Proiecție bazată pe CAGR din istoricul de evaluare al parcelei',
+        ],
+      },
+      map: {
+        title: 'Comparație spațială de piață pe 50 km',
+        bullets: [
+          'Compară orice parcelă cu toate siturile monitorizate pe o rază de 50 km',
+          'Colorare după calitatea investiției, direct pe hartă',
+          'Card de comparație: preț, autorizare și transport, unul lângă altul',
+        ],
+      },
+      charts: {
+        title: 'Grafice satelitare multi-senzor 2000–2026',
+        bullets: [
+          '26 de ani de NDVI, SAR Sentinel-1 și LST Landsat pe aceeași axă',
+          'Istoricul evaluării suprapus peste semnalele de activitate din teren',
+          '„Analizează cu AI” dintr-un singur clic pe orice grafic',
+        ],
+      },
+      land: {
+        title: 'Motor automat de fezabilitate a autorizației',
+        bullets: [
+          'Verificări de registru, zonare și restricții, punctate automat',
+          'Câmpuri de teren editabile, cu recalculare instantă a fezabilității',
+          'Durata estimată a autorizării și blocajele de rezolvat mai întâi',
+        ],
+      },
+      authorities: {
+        title: 'Redactor de documente de urbanism și ANCPI',
+        bullets: [
+          'Cereri pentru certificat de urbanism și extras ANCPI redactate automat',
+          'Precompletate cu datele parcelei, județul și informațiile cadastrale',
+          'Gata de copiat, tipărit sau trimis autorității potrivite',
+        ],
+      },
+      export: {
+        title: 'Dosar PDF A4 pentru investitori',
+        bullets: [
+          'Raport A4 gata pentru investitori, cu hărți, telemetrie și evaluare',
+          'Fezabilitatea autorizației și riscurile, rezumate pe o singură pagină',
+          'Export de prezentat partenerilor, băncilor și consiliilor de administrație',
+        ],
+      },
+    },
   },
 
   brief: {

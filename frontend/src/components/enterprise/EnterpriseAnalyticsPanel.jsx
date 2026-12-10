@@ -42,9 +42,14 @@ export default function EnterpriseAnalyticsPanel({
   recenterSignal = 0,
   onRecenter,
   insights = null,
+  // Optional: tab to open first (e.g. when coming from the Executive locked preview).
+  initialTab = "overview",
+  // Optional: render only this tab's content (no map, insights or tab bar), used blurred by the Executive locked preview.
+  previewTab = null,
 }) {
   const { t } = useLanguage();
-  const [tab, setTab] = useState("overview");
+  const [selectedTab, setTab] = useState(TABS.includes(initialTab) ? initialTab : "overview");
+  const tab = previewTab || selectedTab;
   const [presetTemplate, setPresetTemplate] = useState(null);
   const [reg, setReg] = useState({ siteId: null, data: null });
   const [ins, setIns] = useState({ siteId: null, data: null });
@@ -140,35 +145,8 @@ export default function EnterpriseAnalyticsPanel({
     setLandEdits({ siteId: site.id, values: {} });
   }
 
-  return (
-    <div className="gg-stack">
-      <MapPanel
-        sites={mapSites}
-        activeYear={activeYear}
-        selectedSiteId={selectedSiteId ?? site.id}
-        onSelectSite={onSelectSite}
-        recenterSignal={recenterSignal}
-        onRecenter={onRecenter}
-        onChangeYear={onChangeYear}
-        tier="enterprise"
-      />
-      {insights}
-
-      <div role="tablist" className="gg-tabs">
-        {TABS.map((id) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={tab === id}
-            onClick={() => selectTab(id)}
-            className="gg-tab"
-          >
-            {t(`enterprise.tabs.${id}`)}
-          </button>
-        ))}
-      </div>
-
+  const content = (
+    <>
       {tab === "overview" && (
         <OverviewTab
           site={site}
@@ -217,6 +195,41 @@ export default function EnterpriseAnalyticsPanel({
         />
       )}
       {tab === "export" && <ExportTab site={site} activeYear={activeYear} registry={registry} />}
+    </>
+  );
+
+  if (previewTab) return <div className="gg-stack">{content}</div>;
+
+  return (
+    <div className="gg-stack">
+      <MapPanel
+        sites={mapSites}
+        activeYear={activeYear}
+        selectedSiteId={selectedSiteId ?? site.id}
+        onSelectSite={onSelectSite}
+        recenterSignal={recenterSignal}
+        onRecenter={onRecenter}
+        onChangeYear={onChangeYear}
+        tier="enterprise"
+      />
+      {insights}
+
+      <div role="tablist" className="gg-tabs">
+        {TABS.map((id) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={tab === id}
+            onClick={() => selectTab(id)}
+            className="gg-tab"
+          >
+            {t(`enterprise.tabs.${id}`)}
+          </button>
+        ))}
+      </div>
+
+      {content}
     </div>
   );
 }

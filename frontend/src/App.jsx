@@ -1,10 +1,10 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { fetchSites } from "./api/endpoints";
 import ExecutiveBriefCard from "./components/ai/ExecutiveBriefCard";
 import SiteAssistantSidebar from "./components/ai/SiteAssistantSidebar";
 import EnterpriseAnalyticsPanel from "./components/enterprise/EnterpriseAnalyticsPanel";
-import SiteFilterPanel from "./components/filters/SiteFilterPanel";
+import LockedEnterpriseTabs from "./components/enterprise/LockedEnterpriseTabs.jsx";
 import MapPanel from "./components/MapPanel";
 import SiteDetailsCard from "./components/SiteDetailsCard";
 import SiteTimelinePanel from "./components/SiteTimelinePanel";
@@ -12,8 +12,9 @@ import TimelineSlider from "./components/TimelineSlider";
 import TopNavbar from "./features/header/TopNavbar.jsx";
 import HeroSection from "./features/hero/HeroSection.jsx";
 import LandingPage from "./features/landing/LandingPage.jsx";
+import TierStatement from "./features/tier/TierStatement.jsx";
 import LoginModal from "./components/auth/LoginModal.jsx";
-import { DEFAULT_FILTERS, filterSites } from "./utils/siteFilters";
+import { useLanguage } from "./context/LanguageContext.jsx";
 
 const DashboardContext = createContext(null);
 
@@ -35,27 +36,55 @@ function DashboardPage() {
     onSignIn,
   } = useContext(DashboardContext);
 
+  const { t } = useLanguage();
   const selectedSite = sites.find((site) => site.id === selectedSiteId) || null;
-  const [filters, setFilters] = useState(DEFAULT_FILTERS);
-  const filteredSites = useMemo(() => filterSites(sites, filters), [sites, filters]);
+  // Enterprise: the single-year telemetry card is hidden by default (the Charts tab and Overview KPIs cover it).
+  const [showRawTelemetry, setShowRawTelemetry] = useState(false);
 
-  const insights = (
-    <div className="gg-insights">
-      <ExecutiveBriefCard siteId={selectedSite?.id} />
-      <SiteDetailsCard
-        site={selectedSite}
-        loading={loadingSites}
-        activeYear={activeYear}
-        tier={viewMode}
-        onRequestUpgrade={onSignIn}
-      />
-      <SiteTimelinePanel
-        siteId={selectedSite?.id}
-        activeYear={activeYear}
-        onChangeYear={setActiveYear}
-      />
-    </div>
+  const siteDetails = (
+    <SiteDetailsCard
+      site={selectedSite}
+      loading={loadingSites}
+      activeYear={activeYear}
+      tier={viewMode}
+      onRequestUpgrade={onSignIn}
+    />
   );
+
+  const telemetry = (
+    <SiteTimelinePanel
+      siteId={selectedSite?.id}
+      activeYear={activeYear}
+      onChangeYear={setActiveYear}
+    />
+  );
+
+  // Cards rendered right below the map in both tiers.
+  const belowMap =
+    viewMode === "executive" ? (
+      <>
+        {siteDetails}
+        {telemetry}
+      </>
+    ) : (
+      <>
+        {siteDetails}
+        {selectedSite && (
+          <div className="gg-raw-toggle">
+            <button
+              type="button"
+              className="gg-raw-toggle__btn"
+              aria-expanded={showRawTelemetry}
+              onClick={() => setShowRawTelemetry((previous) => !previous)}
+            >
+              <span className="gg-raw-toggle__chevron" aria-hidden="true">›</span>
+              {t(showRawTelemetry ? "telemetry.hideRaw" : "telemetry.showRaw")}
+            </button>
+          </div>
+        )}
+        {showRawTelemetry && telemetry}
+      </>
+    );
 
   return (
     <div className="app-shell">
@@ -73,19 +102,15 @@ function DashboardPage() {
         onSignIn={onSignIn}
       />
       <HeroSection missionHref="/#mission" />
+      <TierStatement key={viewMode} tier={viewMode} />
       <main id="platform" className="platform-workspace gg-workspace">
         <section className="gg-stack">
-          <SiteFilterPanel
-            filters={filters}
-            onChange={setFilters}
-            shownCount={filteredSites.length}
-            totalCount={sites.length}
-          />
+          <ExecutiveBriefCard siteId={selectedSite?.id} />
           <TimelineSlider activeYear={activeYear} onChangeYear={setActiveYear} />
           {viewMode === "executive" ? (
             <>
               <MapPanel
-                sites={filteredSites}
+                sites={sites}
                 activeYear={activeYear}
                 onChangeYear={setActiveYear}
                 selectedSiteId={selectedSiteId}
@@ -96,11 +121,21 @@ function DashboardPage() {
                 tier="executive"
                 onRequestUpgrade={onSignIn}
               />
-              {insights}
+              {belowMap}
+              <LockedEnterpriseTabs
+                site={selectedSite}
+                sites={sites}
+                selectedSiteId={selectedSiteId}
+                onSelectSite={setSelectedSiteId}
+                activeYear={activeYear}
+                onChangeYear={setActiveYear}
+                onUpgrade={onSignIn}
+                onSwitchToEnterprise={(tab) => navigate("/enterprise", { state: { tab } })}
+              />
             </>
           ) : (
             <EnterpriseAnalyticsPanel
-              sites={filteredSites}
+              sites={sites}
               site={selectedSite}
               selectedSiteId={selectedSiteId}
               onSelectSite={setSelectedSiteId}
@@ -108,7 +143,8 @@ function DashboardPage() {
               onRecenter={() => setRecenterSignal((previous) => previous + 1)}
               activeYear={activeYear}
               onChangeYear={setActiveYear}
-              insights={insights}
+              insights={belowMap}
+              initialTab={location.state?.tab}
             />
           )}
         </section>

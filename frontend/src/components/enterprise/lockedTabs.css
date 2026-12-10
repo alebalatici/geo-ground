@@ -1,0 +1,196 @@
+/* Executive view: locked Enterprise tabs with a blurred preview and an upgrade card.
+   Theme variables only. Reuses .gg-tabs / .gg-tab (dashboard.css) and .gg-card--featured. */
+
+.gg-locked {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  margin-top: 12px;
+  padding-top: 28px;
+  border-top: 1px solid var(--gg-line);
+}
+
+.gg-locked__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px 24px;
+}
+
+.gg-locked__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+  color: var(--accent-primary);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.gg-locked__title {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.gg-locked__hint { max-width: 44ch; font-size: 0.8125rem; }
+
+.gg-locked__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.gg-locked__lock {
+  display: inline-grid;
+  place-items: center;
+  color: var(--text-muted);
+  transition: color 0.15s ease;
+}
+
+.gg-locked__tab:hover .gg-locked__lock { color: var(--accent-primary); }
+.gg-locked__tab[aria-selected="true"] .gg-locked__lock { color: inherit; }
+
+/* --- Stage: blurred preview + overlay card -------------------------------- */
+.gg-locked__stage {
+  position: relative;
+  min-height: 480px;
+  max-height: 640px;
+  overflow: hidden;
+  border: 1px solid var(--gg-line);
+  border-radius: var(--gg-radius);
+  background: var(--gg-card-inset);
+  animation: gg-locked-in 360ms var(--easing-emphasized, ease-out) both;
+}
+
+.gg-locked__preview {
+  padding: 16px;
+  filter: blur(5px);
+  opacity: 0.85;
+  pointer-events: none;
+  user-select: none;
+  transform: scale(1.01); /* hides the soft blur halo at the edges */
+}
+
+/* Fade the bottom of the preview into the stage */
+.gg-locked__stage::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 140px;
+  background: linear-gradient(to bottom, transparent, var(--gg-card-inset));
+  pointer-events: none;
+}
+
+.gg-locked__overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  background: color-mix(in srgb, var(--bg-canvas) 28%, transparent);
+}
+
+.gg-locked__card {
+  position: relative;
+  width: min(100%, 460px);
+  padding: 26px 26px 24px;
+  text-align: left;
+}
+
+.gg-locked__close {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border-radius: 8px;
+  color: var(--text-muted);
+  font-size: 1.125rem;
+  line-height: 1;
+}
+
+.gg-locked__close:hover { color: var(--text-primary); background: var(--gg-card-inset); }
+
+.gg-locked__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border: 1px solid color-mix(in srgb, var(--accent-primary) 45%, transparent);
+  border-radius: 999px;
+  color: var(--accent-primary);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.gg-locked__card-title {
+  margin: 14px 0 14px;
+  color: var(--text-primary);
+  font-size: 1.3125rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.gg-locked__list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+}
+
+.gg-locked__list li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  align-items: start;
+  color: var(--text-secondary);
+  font-size: 0.8438rem;
+  line-height: 1.5;
+}
+
+.gg-locked__check {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  place-items: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent-primary) 18%, transparent);
+  color: var(--accent-primary);
+}
+
+.gg-locked__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+@keyframes gg-locked-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (max-width: 640px) {
+  .gg-locked__stage { min-height: 520px; }
+  .gg-locked__card { padding: 22px 18px 18px; }
+  .gg-locked__actions .gg-btn { flex: 1 1 100%; justify-content: center; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gg-locked__stage { animation: none; }
+}

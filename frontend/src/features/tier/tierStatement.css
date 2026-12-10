@@ -1,0 +1,118 @@
+/* Editorial tier statement: a deliberate pause between the hero and the workspace.
+   Theme variables only, so it follows the Dark and the Light theme. */
+
+.gg-tier {
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto 28px;
+  padding: 0 24px;
+}
+
+.gg-tier__inner {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  padding-block: 56px;
+  border-top: 1px solid var(--gg-line, var(--border-subtle));
+  border-bottom: 1px solid var(--gg-line, var(--border-subtle));
+}
+
+/* Short accent segment on the top hairline */
+.gg-tier__inner::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 0;
+  width: 72px;
+  height: 1px;
+  background: var(--accent-primary);
+}
+
+@media (min-width: 960px) {
+  .gg-tier__inner {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    align-items: end;
+    gap: 48px;
+    padding-block: 72px;
+  }
+}
+
+.gg-tier__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 20px;
+  padding: 6px 12px;
+  border: 1px solid color-mix(in srgb, var(--accent-primary) 45%, var(--border-subtle));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent-primary) 8%, transparent);
+  color: var(--text-secondary);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.gg-tier__eyebrow::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-primary);
+}
+
+.gg-tier__title {
+  max-width: 17ch;
+  margin: 0;
+  color: var(--text-primary);
+  font-size: clamp(1.875rem, 1.3rem + 2.4vw, 3rem);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.06;
+  text-wrap: balance;
+}
+
+.gg-tier__subtitle {
+  max-width: 52ch;
+  margin: 0;
+  padding-left: 18px;
+  border-left: 1px solid color-mix(in srgb, var(--accent-primary) 55%, transparent);
+  color: var(--text-secondary);
+  font-size: clamp(0.9375rem, 0.9rem + 0.2vw, 1.0625rem);
+  font-style: italic;
+  line-height: 1.65;
+  text-wrap: pretty;
+}
+
+/* Entrance: a quiet rise once the section scrolls into view */
+.gg-tier__lead,
+.gg-tier__subtitle {
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    opacity 700ms var(--easing-emphasized, ease-out),
+    transform 700ms var(--easing-emphasized, ease-out);
+}
+
+.gg-tier__subtitle { transition-delay: 140ms; }
+
+.gg-tier--visible .gg-tier__lead,
+.gg-tier--visible .gg-tier__subtitle {
+  opacity: 1;
+  transform: none;
+}
+
+@media (max-width: 640px) {
+  .gg-tier { padding: 0 16px; }
+  .gg-tier__inner { padding-block: 44px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gg-tier__lead,
+  .gg-tier__subtitle {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
