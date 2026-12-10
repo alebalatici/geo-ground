@@ -4,6 +4,22 @@ import { formatAiProvider } from "../../utils/aiProvider.js";
 import { useLanguage } from "../../context/LanguageContext.jsx";
 import { ASK_AI_EVENT } from "../common/askAi.js";
 
+/** Telemetry pills that can appear under an assistant reply. */
+const METRIC_KEYS = ["ndvi_delta", "sar_vv_delta_db", "confidence_score"];
+
+/** True only for real telemetry (not a guardrail reason, the demo `[]` or an empty object). */
+function hasMetricPills(metrics) {
+  if (!metrics || typeof metrics !== "object" || Array.isArray(metrics)) return false;
+  return METRIC_KEYS.some((key) => metrics[key] != null && Number.isFinite(Number(metrics[key])));
+}
+
+/** Same pills as the reply before, so there is nothing new to show. */
+function sameMetrics(a, b) {
+  return METRIC_KEYS.every((key) => (a?.[key] ?? null) === (b?.[key] ?? null));
+}
+
+const signed = (value, digits) => `${value >= 0 ? "+" : ""}${value.toFixed(digits)}`;
+
 export default function SiteAssistantSidebar({ activeSite, activeYear = null }) {
   const { language, t } = useLanguage();
   const quickPrompts = t("assistant.quickPrompts");
@@ -64,9 +80,12 @@ export default function SiteAssistantSidebar({ activeSite, activeYear = null }) 
     setInput("");
     setIsSending(true);
 
+    // Only real conversation turns go back to the model: no welcome card, no
+    // error bubbles, no empty text, and never the telemetry pills.
     const apiHistory = updatedMessages
-      .slice(1, -1)
-      .map(({ role, content }) => ({ role, content }));
+      .slice(0, -1)
+      .filter((msg) => msg.kind !== "welcome" && !msg.isError && String(msg.content ?? "").trim())
+      .map(({ role, content }) => ({ role, content: String(content).trim() }));
 
     try {
       const response = await sendSiteChatMessage(activeSite.id, {
@@ -80,8 +99,8 @@ export default function SiteAssistantSidebar({ activeSite, activeYear = null }) 
         ...prev,
         {
           role: "assistant",
-          content: response.reply,
-          metrics: response.referenced_metrics,
+          content: String(response.reply ?? "").trim(),
+          metrics: hasMetricPills(response.referenced_metrics) ? response.referenced_metrics : null,
           provider: response.provider_used,
         },
       ]);
@@ -171,49 +190,52 @@ export default function SiteAssistantSidebar({ activeSite, activeYear = null }) 
             {t("assistant.selectHint")}
           </p>
         ) : (
-          messages.map((msg, idx) => (
-            <div key={idx} className={`gg-msg ${msg.role === "user" ? "gg-msg--user" : ""}`}>
-              <div
-                className={`gg-bubble ${
-                  msg.role === "user" ? "gg-bubble--user" : msg.isError ? "gg-bubble--error" : ""
-                }`}
-              >
-                <p className="gg-pre">
-                  {msg.kind === "welcome"
-                    ? t("assistant.connected", {
-                        name: activeSite.name,
-                        location: activeSite.city || activeSite.region || t("assistant.defaultLocation"),
-                      })
-                    : msg.content}
-                </p>
+          messages.map((msg, idx) => {
+            const isUser = msg.role === "user";
+            // Pills belong to assistant replies only, and only when the values differ
+            // from the last reply that showed them, so they never repeat bubble after bubble.
+            const previousMetrics = messages
+              .slice(0, idx)
+              .reverse()
+              .find((m) => m.role === "assistant" && m.metrics)?.metrics;
+            const showMetrics =
+              !isUser && hasMetricPills(msg.metrics) && !(previousMetrics && sameMetrics(previousMetrics, msg.metrics));
+            return (
+              <div key={idx} className={`gg-msg ${isUser ? "gg-msg--user" : ""}`}>
+                <div
+                  className={`gg-bubble ${isUser ? "gg-bubble--user" : msg.isError ? "gg-bubble--error" : ""}`}
+                >
+                  <p className="gg-pre">
+                    {msg.kind === "welcome"
+                      ? t("assistant.connected", {
+                          name: activeSite.name,
+                          location: activeSite.city || activeSite.region || t("assistant.defaultLocation"),
+                        })
+                      : msg.content}
+                  </p>
 
-                {msg.metrics && (
-                  <div className="gg-msg__metrics">
-                    {msg.metrics.ndvi_delta != null && (
-                      <span className="gg-chip">
-                        NDVI {Number(msg.metrics.ndvi_delta) >= 0 ? "+" : ""}
-                        {Number(msg.metrics.ndvi_delta).toFixed(2)}
-                      </span>
-                    )}
-                    {msg.metrics.sar_vv_delta_db != null && (
-                      <span className="gg-chip">
-                        VV {Number(msg.metrics.sar_vv_delta_db) >= 0 ? "+" : ""}
-                        {Number(msg.metrics.sar_vv_delta_db).toFixed(2)} dB
-                      </span>
-                    )}
-                    {msg.metrics.confidence_score != null && (
-                      <span className="gg-chip">
-                        {t("assistant.confidenceShort")} {(Number(msg.metrics.confidence_score) * 100).toFixed(0)}%
-                      </span>
-                    )}
-                  </div>
+                  {showMetrics && (
+                    <div className="gg-msg__metrics">
+                      {msg.metrics.ndvi_delta != null && (
+                        <span className="gg-chip">NDVI {signed(Number(msg.metrics.ndvi_delta), 2)}</span>
+                      )}
+                      {msg.metrics.sar_vv_delta_db != null && (
+                        <span className="gg-chip">VV {signed(Number(msg.metrics.sar_vv_delta_db), 2)} dB</span>
+                      )}
+                      {msg.metrics.confidence_score != null && (
+                        <span className="gg-chip">
+                          {t("assistant.confidenceShort")} {(Number(msg.metrics.confidence_score) * 100).toFixed(0)}%
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </div>
+                {!isUser && msg.provider && (
+                  <span className="gg-provider gg-msg__provider">{formatAiProvider(msg.provider, t("provider"))}</span>
                 )}
               </div>
-              {msg.provider && (
-                <span className="gg-provider gg-msg__provider">{formatAiProvider(msg.provider, t("provider"))}</span>
-              )}
-            </div>
-          ))
+            );
+          })
         )}
 
         {isSending && (

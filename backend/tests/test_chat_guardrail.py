@@ -18,7 +18,10 @@ from app.services.chat_guardrail import (
     REASON_UNGROUNDED_NUMBER,
     check_ai_reply,
     check_user_message,
+    clean_ai_reply,
     remove_unsafe_history,
+    strip_prompt_leak,
+    trim_unfinished_sentence,
 )
 from app.services.intelligence_service import IntelligenceService
 
@@ -277,6 +280,118 @@ class TestGuardrailInChatService(unittest.TestCase):
 
         sent_history = self.llm.generate_chat_reply.call_args.kwargs["history"]
         self.assertEqual([turn.role for turn in sent_history], ["assistant"])
+
+
+class TestCleanAiReply(unittest.TestCase):
+    """Echoed instructions and token-limit cuts are removed before the reply is shown."""
+
+    def test_echoed_language_directive_is_removed(self) -> None:
+        reply = (
+            "NDVI măsoară cât de verde este vegetația de pe teren (NDVI −0,40). "
+            "language: Romanian. Correct diacritics. - Goal alignment: End with a question."
+        )
+        cleaned = strip_prompt_leak(reply)
+        self.assertEqual(
+            cleaned, "NDVI măsoară cât de verde este vegetația de pe teren (NDVI −0,40)."
+        )
+
+    def test_echoed_directive_lines_are_removed(self) -> None:
+        reply = (
+            "RESPONSE LANGUAGE: Romanian. Use natural, conversational Romanian.\n"
+            "Pe teren se construiește (SAR +3,10 dB)."
+        )
+        self.assertEqual(strip_prompt_leak(reply), "Pe teren se construiește (SAR +3,10 dB).")
+
+    def test_normal_reply_is_unchanged(self) -> None:
+        reply = "Terenul este stabil.\n\n- NDVI −0,40\n- SAR +3,10 dB"
+        self.assertEqual(clean_ai_reply(reply), reply)
+
+    def test_cut_reply_ends_on_a_full_sentence(self) -> None:
+        reply = "Pe teren se construiește (SAR +3.10 dB). Vegetația a scăzut cu 0.40 și"
+        self.assertEqual(
+            clean_ai_reply(reply, truncated=True), "Pe teren se construiește (SAR +3.10 dB)."
+        )
+
+    def test_cut_reply_without_full_sentence_gets_ellipsis(self) -> None:
+        self.assertEqual(trim_unfinished_sentence("NDVI este un indice al"), "NDVI este un indice al…")
+
+    def test_complete_reply_is_not_trimmed(self) -> None:
+        self.assertEqual(trim_unfinished_sentence("Gata (SAR +3.10 dB)."), "Gata (SAR +3.10 dB).")
+
+
+class TestFiguresQuotedByTheUser(unittest.TestCase):
+    """Chart prompts send the chart's own data; repeating it is not inventing it."""
+
+    CHART_PROMPT = (
+        'Analizează graficul „Valoare estimată” pentru parcela „Tetarom III” '
+        "(2000–2026, an analizat 2024). Date: EUR/m² 2014 42 → 2024 96; SAR VV 2014 0,4 dB → 2024 2,8 dB."
+    )
+
+    def test_quoted_chart_numbers_are_allowed(self) -> None:
+        verdict = check_ai_reply(
+            "Valoarea estimată a crescut de la 42 la 96 EUR/m², iar radarul a urcat la 2,8 dB.",
+            TELEMETRY,
+            user_text=self.CHART_PROMPT,
+            language="ro",
+        )
+        self.assertTrue(verdict.allowed, verdict.reason)
+
+    def test_price_not_in_the_chart_is_still_blocked(self) -> None:
+        verdict = check_ai_reply(
+            "Terenul va valora 150 EUR/m².", TELEMETRY, user_text=self.CHART_PROMPT, language="ro"
+        )
+        self.assertEqual(verdict.reason, REASON_INVENTED_PRICE)
+
+    def test_radar_number_not_in_the_chart_is_still_blocked(self) -> None:
+        verdict = check_ai_reply(
+            "Radarul a urcat la 7,9 dB.", TELEMETRY, user_text=self.CHART_PROMPT, language="ro"
+        )
+        self.assertEqual(verdict.reason, REASON_UNGROUNDED_NUMBER)
+
+
+class TestServiceCleansReplies(unittest.TestCase):
+    def setUp(self) -> None:
+        self.repo = MagicMock()
+        self.llm = MagicMock()
+        self.repo.get_site_by_id.return_value = SimpleNamespace(
+            id=TELEMETRY.site_id, name="Tetarom III", city="Cluj-Napoca", area_hectares=18.4
+        )
+        self.repo.get_latest_alert.return_value = SimpleNamespace(
+            signal_type="CONVERSION_ACTIVE", severity="AMBER", confidence_score=0.9,
+            ndvi_delta=-0.4, sar_vv_delta_db=3.1,
+        )
+        self.repo.get_snapshots_for_site.return_value = []
+        self.service = IntelligenceService(db=MagicMock(), site_repository=self.repo, llm_client=self.llm)
+
+    def ask(self, message: str):
+        return self.service.answer_site_chat(
+            TELEMETRY.site_id, SiteChatRequest(message=message, language="ro")
+        )
+
+    def test_leaked_directive_never_reaches_the_bubble(self) -> None:
+        self.llm.generate_chat_reply.return_value = LLMGenerationResult(
+            text="NDVI arată cât de verde e terenul. language: Romanian. Correct diacritics.",
+            provider="gemini:gemini-3.8-flash",
+        )
+        response = self.ask("Ce este NDVI?")
+        self.assertEqual(response.reply, "NDVI arată cât de verde e terenul.")
+        self.assertEqual(response.provider_used, "gemini:gemini-3.8-flash")
+
+    def test_truncated_reply_is_trimmed_to_full_sentences(self) -> None:
+        self.llm.generate_chat_reply.return_value = LLMGenerationResult(
+            text="NDVI arată cât de verde e terenul. Pe acest teren valoarea a",
+            provider="gemini:gemini-3.8-flash",
+            truncated=True,
+        )
+        self.assertEqual(self.ask("Ce este NDVI?").reply, "NDVI arată cât de verde e terenul.")
+
+    def test_reply_made_only_of_instructions_gets_the_safe_reply(self) -> None:
+        self.llm.generate_chat_reply.return_value = LLMGenerationResult(
+            text="RESPONSE LANGUAGE: Romanian. Correct diacritics.", provider="groq:llama"
+        )
+        response = self.ask("Ce este NDVI?")
+        self.assertIn("Tetarom III", response.reply)
+        self.assertEqual(response.provider_used, f"guardrail ({REASON_PROMPT_LEAK})")
 
 
 if __name__ == "__main__":

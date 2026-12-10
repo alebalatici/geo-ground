@@ -221,7 +221,7 @@ export default function EnterpriseAnalyticsPanel({
           onChangeYear={onChangeYear}
         />
       )}
-      {tab === "charts" && <ChartsTab site={site} activeYear={activeYear} />}
+      {tab === "charts" && <ChartsTab site={site} activeYear={activeYear} insights={parcelInsights} />}
       {tab === "land" && (
         <LandPermitTab
           registry={registry}

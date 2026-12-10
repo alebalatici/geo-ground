@@ -6,10 +6,11 @@ import {
   LAND_USE_OPTIONS,
   PLAN_STATUS_OPTIONS,
 } from "./landPermitModel.js";
+import "./enterpriseStudio.css";
 
 // Labels come from translations: enterprise.land.ownership.<key> / permitStatus.<key>.
 const OWNERSHIP_STYLE = {
-  private: { key: "private", cls: "" },
+  private: { key: "private", cls: "gg-chip--green" },
   state: { key: "state", cls: "gg-chip--red" },
   municipal: { key: "municipal", cls: "gg-chip--amber" },
   unknown: { key: "unknown", cls: "" },
@@ -21,22 +22,24 @@ const PERMIT_STYLE = {
   unlikely: "gg-chip--red",
 };
 
-const INPUT_CLS =
-  "mt-1 w-full rounded border border-border-subtle bg-surface-base px-2 py-1.5 text-xs text-text-primary placeholder:text-text-muted focus:border-accent-amber focus:outline-none";
+// Which official request unblocks a failing check (the "next step" action).
+const NEXT_STEP_REQUEST = { private: "landBook", zoning: "urbanism" };
+
+const INPUT_CLS = "gg-land__input";
 
 function Row({ label, value }) {
   return (
-    <div className="flex justify-between gap-3 border-b border-border-subtle/50 pb-1.5">
-      <span className="text-text-muted">{label}</span>
-      <span className="text-right font-mono text-text-primary">{value || "—"}</span>
+    <div className="gg-land__row">
+      <dt>{label}</dt>
+      <dd className={value ? "" : "is-empty"}>{value || "—"}</dd>
     </div>
   );
 }
 
 function Field({ label, children }) {
   return (
-    <label className="block text-[11px] text-text-muted">
-      {label}
+    <label className="gg-land__field">
+      <span>{label}</span>
       {children}
     </label>
   );
@@ -69,6 +72,11 @@ function SelectField({ label, value, onChange, options }) {
   );
 }
 
+function checkState(c) {
+  if (c.pending) return "pending";
+  return c.met ? "passed" : "action";
+}
+
 export default function LandPermitTab({
   registry,
   loading,
@@ -94,45 +102,64 @@ export default function LandPermitTab({
   const landUseText = fields.landUse ? LAND_USE_LABELS[fields.landUse] : "";
   const planText = t(`enterprise.land.planStatus.${fields.planStatus || "unknown"}`);
 
+  // Data counts as unverified while a key cadastral / zoning field is still empty or unknown.
+  const missing = [
+    !fields.holder?.trim() && registry.ownership?.type !== "state" && registry.ownership?.type !== "municipal",
+    !fields.cadastral?.trim(),
+    !fields.landBook?.trim(),
+    !fields.landUse,
+    fields.planStatus === "unknown",
+  ].filter(Boolean).length;
+  const unverified = missing > 0;
+
+  const blocker = feasibility.checks.find((c) => !c.met && !c.pending);
+  const primaryRequest = NEXT_STEP_REQUEST[blocker?.id] || "urbanism";
+  const requests = [
+    { id: "urbanism", label: t("enterprise.land.askCityHall") },
+    { id: "landBook", label: t("enterprise.land.requestExtract") },
+  ].sort((a, b) => (a.id === primaryRequest ? -1 : b.id === primaryRequest ? 1 : 0));
+  const passed = feasibility.checks.filter((c) => c.met).length;
+
+  const editCls = editing || unverified ? "gg-btn gg-btn--primary" : "gg-btn gg-btn--secondary";
+
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <button
-          type="button"
-          aria-expanded={editing}
-          onClick={() => setEditing((v) => !v)}
-          className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition ${
-            editing
-              ? "border-accent-amber bg-accent-amber text-slate-950"
-              : "border-accent-amber bg-surface-elevated text-accent-amber hover:bg-accent-amber hover:text-slate-950"
-          }`}
-        >
-          {editing ? t("enterprise.land.doneEditing") : t("enterprise.land.editToggle")}
-        </button>
-        <div className="flex items-center gap-2">
+    <div className="gg-land">
+      <div className={`gg-land__status ${unverified ? "is-warn" : "is-ok"}`}>
+        <div className="gg-land__status-text">
+          <span className="gg-land__status-icon" aria-hidden="true">{unverified ? "!" : "✓"}</span>
+          <div>
+            <p className="gg-land__status-title">
+              {unverified ? t("enterprise.land.unverifiedTitle") : t("enterprise.land.verifiedTitle")}
+            </p>
+            <p className="gg-land__status-desc">
+              {unverified
+                ? t("enterprise.land.unverifiedDesc", { count: missing })
+                : t("enterprise.land.verifiedDesc")}
+            </p>
+          </div>
+        </div>
+        <div className="gg-land__status-actions">
           {hasEdits && <span className="gg-chip">{t("enterprise.land.editedBadge")}</span>}
           {hasEdits && (
-            <button
-              type="button"
-              onClick={onResetFields}
-              className="rounded-lg border border-border-subtle bg-surface-base px-3 py-1.5 text-xs font-medium text-text-secondary transition hover:text-text-primary"
-            >
+            <button type="button" onClick={onResetFields} className="gg-btn gg-btn--ghost">
               {t("enterprise.land.resetEdits")}
             </button>
           )}
+          <button type="button" aria-expanded={editing} onClick={() => setEditing((v) => !v)} className={editCls}>
+            <span aria-hidden="true">{editing ? "✓" : "✎"}</span>
+            {editing ? t("enterprise.land.doneEditing") : t("enterprise.land.editToggle")}
+          </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <div className="rounded-lg border border-border-subtle bg-surface-elevated p-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-              {t("enterprise.land.ownershipTitle")}
-            </h3>
+      <div className="gg-land__sheet">
+        <section className="gg-land__section" aria-labelledby="gg-land-own">
+          <header className="gg-land__section-head">
+            <h3 id="gg-land-own" className="gg-section-title">{t("enterprise.land.ownershipTitle")}</h3>
             <span className={`gg-chip ${own.cls}`}>{t(`enterprise.land.ownership.${own.key}`)}</span>
-          </div>
+          </header>
           {editing ? (
-            <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <div className="gg-land__form">
               <TextField
                 label={t("enterprise.land.holder")}
                 value={fields.holder}
@@ -159,21 +186,24 @@ export default function LandPermitTab({
               />
             </div>
           ) : (
-            <div className="mt-3 space-y-2 text-xs">
+            <dl className="gg-land__rows">
               <Row label={t("enterprise.land.holder")} value={fields.holder} />
               <Row label={t("enterprise.land.cadastral")} value={fields.cadastral} />
               <Row label={t("enterprise.land.landBook")} value={fields.landBook} />
               <Row label={t("enterprise.land.landUse")} value={landUseText} />
-            </div>
+            </dl>
           )}
-        </div>
+        </section>
 
-        <div className="rounded-lg border border-border-subtle bg-surface-elevated p-4">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-            {t("enterprise.land.zoningTitle")}
-          </h3>
+        <section className="gg-land__section" aria-labelledby="gg-land-zoning">
+          <header className="gg-land__section-head">
+            <h3 id="gg-land-zoning" className="gg-section-title">{t("enterprise.land.zoningTitle")}</h3>
+            <span className={`gg-chip ${fields.planStatus === "approved" ? "gg-chip--green" : fields.planStatus === "puz_required" ? "gg-chip--amber" : ""}`}>
+              {planText}
+            </span>
+          </header>
           {editing ? (
-            <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <div className="gg-land__form">
               <SelectField
                 label={t("enterprise.land.plan")}
                 value={fields.planStatus}
@@ -186,18 +216,8 @@ export default function LandPermitTab({
                 onChange={set("buildable")}
                 options={BUILDABLE_OPTIONS.map((v) => [v, t(`common.${v}`)])}
               />
-              <TextField
-                label={t("enterprise.land.pot")}
-                value={fields.pot}
-                onChange={set("pot")}
-                placeholder="ex. 35"
-              />
-              <TextField
-                label={t("enterprise.land.cut")}
-                value={fields.cut}
-                onChange={set("cut")}
-                placeholder="ex. 1.2"
-              />
+              <TextField label={t("enterprise.land.pot")} value={fields.pot} onChange={set("pot")} placeholder="ex. 35" />
+              <TextField label={t("enterprise.land.cut")} value={fields.cut} onChange={set("cut")} placeholder="ex. 1.2" />
               <TextField
                 label={t("enterprise.land.maxHeight")}
                 value={fields.maxHeight}
@@ -206,7 +226,7 @@ export default function LandPermitTab({
               />
             </div>
           ) : (
-            <div className="mt-3 space-y-2 text-xs">
+            <dl className="gg-land__rows">
               <Row label={t("enterprise.land.plan")} value={planText} />
               <Row label={t("enterprise.land.buildable")} value={t(`common.${fields.buildable}`)} />
               <Row
@@ -215,87 +235,93 @@ export default function LandPermitTab({
               />
               <Row label={t("enterprise.land.cut")} value={fields.cut} />
               <Row label={t("enterprise.land.maxHeight")} value={fields.maxHeight} />
-            </div>
+            </dl>
           )}
           {registry.restrictions?.length > 0 && (
-            <ul className="mt-3 space-y-1 text-[11px]">
+            <ul className="gg-land__restrictions">
               {registry.restrictions.map((r) => (
-                <li key={r.label} className={r.blocking ? "text-status-red" : "text-status-amber"}>
-                  {r.blocking ? "✕" : "!"} {r.label}
+                <li key={r.label} className={r.blocking ? "is-blocking" : ""}>
+                  <span aria-hidden="true">{r.blocking ? "✕" : "!"}</span> {r.label}
                 </li>
               ))}
             </ul>
           )}
-        </div>
+        </section>
       </div>
 
-      <div className="rounded-lg border border-border-subtle bg-surface-elevated p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-            {t("enterprise.land.permitTitle")}
-          </h3>
-          <span className={`gg-chip ${PERMIT_STYLE[feasibility.status]}`} aria-live="polite">
-            {t(`enterprise.land.permitStatus.${feasibility.status}`)} • {feasibility.score}%
+      <section className="gg-land__feas" aria-labelledby="gg-land-permit">
+        <header className="gg-land__feas-head">
+          <div>
+            <h3 id="gg-land-permit" className="gg-section-title">{t("enterprise.land.permitTitle")}</h3>
+            <p className="gg-land__feas-score">
+              <strong>{feasibility.score}%</strong>
+              <span>{t("enterprise.land.checksPassed", { passed, total: feasibility.checks.length })}</span>
+            </p>
+          </div>
+          <span className={`gg-chip gg-chip--lg ${PERMIT_STYLE[feasibility.status]}`} aria-live="polite">
+            {t(`enterprise.land.permitStatus.${feasibility.status}`)}
           </span>
-        </div>
+        </header>
+
         <div
-          className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-surface-base"
+          className="gg-land__meter"
           role="progressbar"
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={feasibility.score}
           aria-label={t("enterprise.land.permitTitle")}
         >
-          <div
-            className={`h-full rounded-full transition-all duration-300 ${
-              feasibility.status === "likely"
-                ? "bg-status-green"
-                : feasibility.status === "conditional"
-                  ? "bg-status-amber"
-                  : "bg-status-red"
-            }`}
-            style={{ width: `${feasibility.score}%` }}
-          />
-        </div>
-        <ul className="mt-3 space-y-2 text-xs">
           {feasibility.checks.map((c) => (
-            <li key={c.id} className="flex items-start gap-2">
-              <span
-                className={
-                  c.pending ? "text-text-muted" : c.met ? "text-status-green" : "text-status-red"
-                }
-              >
-                {c.pending ? "…" : c.met ? "✓" : "✕"}
-              </span>
-              <span>
-                <span className="text-text-secondary">{t(`enterprise.land.checks.${c.id}`)}</span>
-                <span className="block text-[11px] text-text-muted">
-                  {t(`enterprise.land.checkDetail.${c.detail.key}`, c.detail.vars)}
-                </span>
-              </span>
-            </li>
+            <span key={c.id} className={`gg-land__seg is-${checkState(c)}`} title={t(`enterprise.land.checks.${c.id}`)} />
           ))}
-        </ul>
-        <p className="mt-3 text-[11px] text-text-muted">
-          {t("enterprise.land.estimatedTimeline", { months: feasibility.months })}
-        </p>
-        <div className="mt-3 flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => onDraftRequest("urbanism")}
-            className="rounded-lg border border-accent-amber bg-surface-elevated px-3 py-1.5 text-xs font-bold text-accent-amber transition hover:bg-accent-amber hover:text-slate-950"
-          >
-            {t("enterprise.land.askCityHall")}
-          </button>
-          <button
-            type="button"
-            onClick={() => onDraftRequest("landBook")}
-            className="rounded-lg border border-border-subtle bg-surface-base px-3 py-1.5 text-xs font-medium text-text-secondary transition hover:text-text-primary"
-          >
-            {t("enterprise.land.requestExtract")}
-          </button>
         </div>
-      </div>
+
+        <ul className="gg-land__checks">
+          {feasibility.checks.map((c) => {
+            const st = checkState(c);
+            return (
+              <li key={c.id} className={`gg-land__check is-${st}`}>
+                <span className="gg-land__check-icon" aria-hidden="true">
+                  {st === "pending" ? "…" : st === "passed" ? "✓" : "!"}
+                </span>
+                <span className="gg-land__check-body">
+                  <span className="gg-land__check-title">{t(`enterprise.land.checks.${c.id}`)}</span>
+                  <span className="gg-land__check-detail">
+                    {t(`enterprise.land.checkDetail.${c.detail.key}`, c.detail.vars)}
+                  </span>
+                </span>
+                <span className={`gg-status gg-status--${st}`}>{t(`enterprise.land.checkState.${st}`)}</span>
+              </li>
+            );
+          })}
+        </ul>
+
+        <footer className="gg-land__next">
+          <div>
+            <p className="gg-land__next-label">{t("enterprise.land.nextStep")}</p>
+            <p className="gg-land__next-desc">
+              {blocker
+                ? t(`enterprise.land.nextStepFor.${primaryRequest}`)
+                : t("enterprise.land.nextStepReady")}
+              {" · "}
+              {t("enterprise.land.estimatedTimeline", { months: feasibility.months })}
+            </p>
+          </div>
+          <div className="gg-land__next-actions">
+            {requests.map((r, i) => (
+              <button
+                key={r.id}
+                type="button"
+                onClick={() => onDraftRequest(r.id)}
+                className={i === 0 ? "gg-btn gg-btn--primary" : "gg-btn gg-btn--secondary"}
+              >
+                {r.label}
+                {i === 0 && <span aria-hidden="true">→</span>}
+              </button>
+            ))}
+          </div>
+        </footer>
+      </section>
 
       <p className="text-[11px] italic text-text-muted">
         {registry.disclaimer} {t("enterprise.land.source", { provider: registry.provider_used })}

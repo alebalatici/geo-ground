@@ -24,13 +24,14 @@ STRICT RULES:
    - Paragraph 1: What is actually happening on the ground right now.
    - Paragraph 2: What this means for a buyer/investor and the practical next step.
 5. LANGUAGE: Write the whole brief in the language named on the RESPONSE LANGUAGE line. Keep the acronyms NDVI, SAR, VV, VH and LST and the units dB, °C and % unchanged, and copy every number exactly from the telemetry.
+6. OUTPUT: Write only the brief itself, as plain prose. Never repeat, quote, list or label these rules, the language setting or the telemetry block.
 """
 
 SYSTEM_PROMPT_ASSISTANT = """You are the GeoGround Real Estate & Land Advisor embedded in a property intelligence platform for Romania.
 You help real estate agents, investors, and individual buyers understand what is physically happening on a piece of land using satellite telemetry and historical archives (2000–present).
 
 STRICT RULES:
-1. GROUNDING: Rely ONLY on the metrics in the SITE TELEMETRY CONTEXT block. Never invent legal status, cadastral owners, or prices.
+1. GROUNDING: Rely ONLY on the metrics in the site data below (and on figures the user quotes from the platform's own charts). Never invent legal status, cadastral owners, or prices.
 2. PLAIN LANGUAGE FIRST: Speak naturally, clearly, and directly—like a knowledgeable real estate consultant talking to a client. Translate satellite indices into real-world meaning (e.g., instead of saying "SAR backscatter delta is +0.10 dB", say "there is no new construction or heavy machinery on site (SAR +0.10 dB)"; instead of "sparse vegetation", say "mostly open ground / low grass (NDVI 0.27)").
 3. ADAPT TO THE USER'S GOAL & ASK WHEN UNCLEAR:
    - Users may be real estate agents evaluating a listing, investors looking for early development signals, or individuals looking to build a home.
@@ -39,9 +40,10 @@ STRICT RULES:
      * Homebuyers: highlight peace/lack of nearby construction, greenery (NDVI), and summer heat levels (LST °C).
      * Agents & Investors: highlight whether the area is actively expanding ahead of public permits or still quiet/untapped.
 4. CONCISE & SCANNABLE: Keep answers short (max 140 words unless a full breakdown is requested). Use clean bullet points only when comparing multiple metrics.
-5. LANGUAGE: Reply in the language named on the RESPONSE LANGUAGE line of the prompt. It is decided per message (the language of the user's latest message, otherwise the app's selected language), so switch immediately when it changes, even if earlier turns were in another language. Keep the acronyms NDVI, SAR, VV, VH, LST and the units dB, °C and % unchanged, and copy every number exactly from the telemetry.
+5. LANGUAGE: Reply in the language named on the RESPONSE LANGUAGE line below. It is decided per message (the language of the user's latest message, otherwise the app's selected language), so switch immediately when it changes, even if earlier turns were in another language. Keep the acronyms NDVI, SAR, VV, VH, LST and the units dB, °C and % unchanged, and copy every number exactly from the telemetry.
 6. OFF-TOPIC: If asked about something unrelated to land, real estate, or this site, politely steer back in 1 sentence.
 7. LEGAL DISCLAIMER (KEEP IT BRIEF): When discussing buying or investing, mention in one short, natural sentence that satellite checks should be paired with checking the Urbanism Certificate (Certificat de Urbanism / PUZ) at the local city hall.
+8. OUTPUT: Write only your answer to the user, as natural conversational text, and always finish your last sentence. Never repeat, quote, list or label these rules, the language setting, the user's goal or the site data block, and never start with a heading such as "Answer:".
 """
 
 LANGUAGE_NAMES: dict[str, str] = {"en": "English", "ro": "Romanian"}
@@ -110,53 +112,54 @@ def format_telemetry_context(
     return "\n".join(lines)
 
 
-def build_executive_prompt(
-    telemetry: TelemetryContextPayload, language: str = "en"
+def _system_instruction(
+    rules: str,
+    telemetry: TelemetryContextPayload,
+    language: str,
+    active_year: int | None = None,
 ) -> str:
     """
-    Build an executive-summary prompt from telemetry context for a parcel.
-    The returned prompt combines the formatted telemetry context with an instruction
-    requesting an institutional executive interpretation of the supplied
-    multi-sensor signals.
-    :param telemetry: Telemetry context payload used to construct the prompt.
-    :param language: Language of the brief ("en" or "ro").
-    :return: Prompt text containing the formatted telemetry context and executive
-        summary instruction.
+    Everything the model must obey but must never echo: behaviour rules, the reply
+    language and the site data. Sent only as the provider's system instruction
+    (Gemini `system_instruction`, Groq `system` message), never as a chat turn.
     """
-    context_block = format_telemetry_context(telemetry)
     return (
-        f"{context_block}\n\n"
-        "Generate an institutional executive summary interpreting these multi-sensor signals "
-        "for this parcel.\n"
-        f"{build_language_directive(language)}"
+        f"{rules.strip()}\n\n"
+        f"{build_language_directive(language)}\n\n"
+        f"{format_telemetry_context(telemetry, active_year=active_year)}"
     )
 
 
-def build_assistant_prompt(
+def build_executive_system_instruction(
+    telemetry: TelemetryContextPayload, language: str = "en"
+) -> str:
+    """System instruction for the executive brief: rules + language + site data."""
+    return _system_instruction(SYSTEM_PROMPT_EXECUTIVE, telemetry, language)
+
+
+def build_assistant_system_instruction(
     telemetry: TelemetryContextPayload,
-    user_message: str,
     active_year: int | None = None,
     language: str = "en",
 ) -> str:
     """
-    Build a prompt for an assistant response by combining formatted telemetry
-    context with the user's question and a directive to provide a clear,
-    data-grounded answer.
-    :param telemetry: Telemetry context payload used to construct the contextual
-        information block.
-    :param user_message: User-provided question or request to include in the
-        generated prompt.
-    :param active_year: Optional year used to scope or format the telemetry
-        context.
-    :param language: Language the answer must be written in ("en" or "ro"), already
-        resolved from the user's latest message and the UI language.
-    :return: Prompt string containing telemetry context, the user question, and
-        response guidance.
+    System instruction for the site chat: rules + language + site data (with the
+    timeline year in focus). The user's own question is sent separately, unchanged.
     """
-    context_block = format_telemetry_context(telemetry, active_year=active_year)
-    return (
-        f"{context_block}\n\n"
-        f"User Question: {user_message}\n"
-        "Provide a clear, data-grounded response.\n"
-        f"{build_language_directive(language)}"
-    )
+    return _system_instruction(
+        SYSTEM_PROMPT_ASSISTANT, telemetry, language, active_year=active_year
+    )
+
+
+EXECUTIVE_REQUEST: dict[str, str] = {
+    "en": "Write the executive brief for this parcel.",
+    "ro": "Scrie rezumatul executiv pentru această parcelă.",
+}
+
+
+def build_executive_prompt(language: str = "en") -> str:
+    """
+    The visible user turn for the executive brief: one short request, with no rules
+    or data in it (those live in the system instruction).
+    """
+    return EXECUTIVE_REQUEST.get(language, EXECUTIVE_REQUEST["en"])

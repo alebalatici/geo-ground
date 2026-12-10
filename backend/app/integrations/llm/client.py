@@ -14,10 +14,9 @@ from groq import Groq
 
 from app.core.config import get_settings
 from app.integrations.llm.prompts import (
-    SYSTEM_PROMPT_ASSISTANT,
-    SYSTEM_PROMPT_EXECUTIVE,
-    build_assistant_prompt,
+    build_assistant_system_instruction,
     build_executive_prompt,
+    build_executive_system_instruction,
 )
 from app.schemas.intelligence import ChatTurn, TelemetryContextPayload
 
@@ -30,6 +29,22 @@ class LLMGenerationResult:
 
     text: str
     provider: str
+    # True when the provider stopped because it hit the output-token limit, so the
+    # last sentence may be unfinished (the service trims it to a full sentence).
+    truncated: bool = False
+
+
+@dataclass(frozen=True)
+class _ProviderReply:
+    text: str
+    model: str
+    truncated: bool = False
+
+
+# Room for a full answer (~140 words) plus any internal "thinking" tokens that newer
+# Gemini models count against the same limit. 500 was too small: thinking used most
+# of it and replies stopped after 10–20 words.
+MAX_OUTPUT_TOKENS = 1024
 
 
 class GeminiClient:
@@ -87,14 +102,13 @@ class GeminiClient:
         self, telemetry: TelemetryContextPayload, language: str = "en"
     ) -> LLMGenerationResult:
         """Generate an executive intelligence brief from site telemetry, in "en" or "ro"."""
-        user_prompt = build_executive_prompt(telemetry, language=language)
-        text, provider_label = self._generate(
-            system_prompt=SYSTEM_PROMPT_EXECUTIVE,
-            user_prompt=user_prompt,
+        result = self._generate(
+            system_prompt=build_executive_system_instruction(telemetry, language=language),
+            user_prompt=build_executive_prompt(language),
             history=None,
         )
-        if text and provider_label:
-            return LLMGenerationResult(text=text, provider=provider_label)
+        if result is not None:
+            return result
 
         return LLMGenerationResult(
             text=self._deterministic_executive_fallback(telemetry, language),
@@ -113,19 +127,18 @@ class GeminiClient:
         Answer a contextual question about the active site.
         `language` is the already-resolved reply language ("en" or "ro").
         """
-        user_prompt = build_assistant_prompt(
-            telemetry=telemetry,
-            user_message=user_message,
-            active_year=active_year,
-            language=language,
+        # Rules, language and site data go only into the system instruction; the
+        # user turn is the user's own question, exactly as typed.
+        system_prompt = build_assistant_system_instruction(
+            telemetry, active_year=active_year, language=language
         )
-        text, provider_label = self._generate(
-            system_prompt=SYSTEM_PROMPT_ASSISTANT,
-            user_prompt=user_prompt,
+        result = self._generate(
+            system_prompt=system_prompt,
+            user_prompt=user_message.strip(),
             history=history,
         )
-        if text and provider_label:
-            return LLMGenerationResult(text=text, provider=provider_label)
+        if result is not None:
+            return result
 
         return LLMGenerationResult(
             text=self._deterministic_chat_fallback(telemetry, language),
@@ -137,24 +150,32 @@ class GeminiClient:
         system_prompt: str,
         user_prompt: str,
         history: Sequence[ChatTurn] | None = None,
-    ) -> tuple[str | None, str | None]:
+    ) -> LLMGenerationResult | None:
         """Try Groq first for instant responses, then fall back to Gemini."""
-        groq_text = self._call_groq(system_prompt, user_prompt, history)
-        if groq_text:
-            return groq_text, f"groq:{self.groq_model}"
+        groq_reply = self._call_groq(system_prompt, user_prompt, history)
+        if groq_reply is not None:
+            return LLMGenerationResult(
+                text=groq_reply.text,
+                provider=f"groq:{groq_reply.model}",
+                truncated=groq_reply.truncated,
+            )
 
-        gemini_text, used_model = self._call_gemini(system_prompt, user_prompt, history)
-        if gemini_text and used_model:
-            return gemini_text, f"gemini:{used_model}"
+        gemini_reply = self._call_gemini(system_prompt, user_prompt, history)
+        if gemini_reply is not None:
+            return LLMGenerationResult(
+                text=gemini_reply.text,
+                provider=f"gemini:{gemini_reply.model}",
+                truncated=gemini_reply.truncated,
+            )
 
-        return None, None
+        return None
 
     def _call_groq(
         self,
         system_prompt: str,
         user_prompt: str,
         history: Sequence[ChatTurn] | None = None,
-    ) -> str | None:
+    ) -> _ProviderReply | None:
         """Invoke Groq API (OpenAI-compatible messages format)."""
         if self._groq_client is None:
             return None
@@ -170,12 +191,19 @@ class GeminiClient:
                 model=self.groq_model,
                 messages=messages,
                 temperature=0.25,
-                max_tokens=500,
+                max_tokens=MAX_OUTPUT_TOKENS,
             )
             choices = getattr(completion, "choices", None) or []
             message = getattr(choices[0], "message", None) if choices else None
-            content = getattr(message, "content", None)
-            return (content or "").strip() or None
+            content = (getattr(message, "content", None) or "").strip()
+            if not isinstance(content, str) or not content:
+                return None
+            finish_reason = getattr(choices[0], "finish_reason", None)
+            return _ProviderReply(
+                text=content,
+                model=self.groq_model,
+                truncated=finish_reason == "length",
+            )
         except Exception as exc:
             logger.warning("Groq API call failed on %s: %s", self.groq_model, exc)
             return None
@@ -185,10 +213,10 @@ class GeminiClient:
         system_prompt: str,
         user_prompt: str,
         history: Sequence[ChatTurn] | None = None,
-    ) -> tuple[str | None, str | None]:
+    ) -> _ProviderReply | None:
         """Invoke Google Gemini as backup provider."""
         if self._client is None:
-            return None, None
+            return None
 
         contents: list[types.Content] = []
         for turn in self._clean_history(history):
@@ -210,25 +238,75 @@ class GeminiClient:
         candidate_models = list(dict.fromkeys([self.model, *self.GEMINI_FALLBACK_MODELS]))
 
         for model_name in candidate_models:
-            try:
-                response = self._client.models.generate_content(
-                    model=model_name,
-                    contents=contents,
-                    config=types.GenerateContentConfig(
-                        system_instruction=system_prompt,
-                        temperature=0.25,
-                        max_output_tokens=500,
-                    ),
-                )
+            thinking = self._thinking_config(model_name)
+            # If a model rejects the thinking setting, ask it once more without it;
+            # any other error moves on to the next model.
+            attempts = [thinking, None] if thinking is not None else [None]
+            for thinking_config in attempts:
+                try:
+                    response = self._client.models.generate_content(
+                        model=model_name,
+                        contents=contents,
+                        config=self._gemini_config(system_prompt, thinking_config),
+                    )
+                except Exception as exc:
+                    logger.warning("Gemini API call failed on %s: %s", model_name, exc)
+                    if thinking_config is not None and "thinking" in str(exc).lower():
+                        continue
+                    break
                 # response.text can be None (safety block / empty candidates) or raise.
-                text = (getattr(response, "text", None) or "").strip()
-                if text:
-                    return text, model_name
-            except Exception as exc:
-                logger.warning("Gemini API call failed on %s: %s", model_name, exc)
-                continue
+                try:
+                    text = (getattr(response, "text", None) or "").strip()
+                except Exception:
+                    text = ""
+                if isinstance(text, str) and text:
+                    return _ProviderReply(
+                        text=text,
+                        model=model_name,
+                        truncated=self._gemini_hit_token_limit(response),
+                    )
+                break
 
-        return None, None
+        return None
+
+    @staticmethod
+    def _gemini_config(
+        system_prompt: str, thinking_config: types.ThinkingConfig | None
+    ) -> types.GenerateContentConfig:
+        """
+        Rules, language and site data travel only in `system_instruction`, never in
+        the `contents` the model may echo back.
+        """
+        options: dict = {
+            "system_instruction": system_prompt,
+            "temperature": 0.25,
+            "max_output_tokens": MAX_OUTPUT_TOKENS,
+        }
+        if thinking_config is not None:
+            options["thinking_config"] = thinking_config
+        return types.GenerateContentConfig(**options)
+
+    @staticmethod
+    def _thinking_config(model_name: str) -> types.ThinkingConfig | None:
+        """
+        Keep "thinking" small for chat: thinking tokens count against
+        max_output_tokens. Gemini 3+ uses thinking_level; 2.5 Flash / Flash-Lite
+        can switch it off with a zero budget. Other models keep their default.
+        """
+        name = model_name.lower()
+        if name.startswith("gemini-2.5-flash"):
+            return types.ThinkingConfig(thinking_budget=0)
+        if name.startswith("gemini-") and not name.startswith(("gemini-1", "gemini-2")):
+            return types.ThinkingConfig(thinking_level="low")
+        return None
+
+    @staticmethod
+    def _gemini_hit_token_limit(response: object) -> bool:
+        candidates = getattr(response, "candidates", None)
+        if not isinstance(candidates, (list, tuple)) or not candidates:
+            return False
+        reason = getattr(candidates[0], "finish_reason", None)
+        return "MAX_TOKENS" in str(getattr(reason, "name", reason) or "")
 
     @staticmethod
     def _deterministic_executive_fallback(

@@ -324,7 +324,51 @@ PROMISE_PHRASES = [
 PROMPT_LEAK_PHRASES = [
     "strict rules", "grounding:", "site telemetry context", "you are the geoground",
     "you are a senior real estate",
+    # pieces of the language / style directive that models sometimes echo back
+    "response language:", "language: romanian", "language: english",
+    "correct diacritics", "goal alignment", "plain language first:",
+    "concise & scannable", "legal disclaimer (keep it brief)",
+    "use natural, conversational romanian", "use clear, natural english",
+    "romanian decimal commas are fine",
 ]
+
+# A line that starts like a directive is dropped whole, not sentence by sentence.
+PROMPT_LEAK_LINE_STARTS = (
+    "response language", "language:", "goal alignment", "strict rules", "===",
+    "system instruction", "rules:",
+)
+
+
+PRICE_NUMBER_PATTERNS = [
+    r"(?<![\d.,])(\d+(?:[.,]\d+)*)\s*(?:€|\$|euro|eur|lei|ron|usd)",
+    r"(?:€|\$)\s*(\d+(?:[.,]\d+)*)",
+    r"(?<![\d.,])(\d+(?:[.,]\d+)*)\s*(?:€|\$|euro|eur|lei|ron|usd)?\s*/\s*(?:m2|mp|sqm)\b",
+]
+
+
+def has_invented_price(cleaned_reply: str, user_text: str = "") -> bool:
+    """
+    A price in the reply is invented unless every price figure in it was quoted by
+    the user (the "Estimated value" chart sends its own EUR/m² series to the chat).
+    """
+    if not any(re.search(pattern, cleaned_reply) for pattern in PRICE_PATTERNS):
+        return False
+    quoted = numbers_in(clean_text(user_text))
+    if not quoted:
+        return True
+    figures = []
+    for pattern in PRICE_NUMBER_PATTERNS:
+        figures.extend(re.findall(pattern, cleaned_reply))
+    if not figures:
+        return True
+    for figure in figures:
+        try:
+            value = parse_number(figure.replace(".", "") if figure.count(".") > 1 else figure)
+        except ValueError:
+            return True
+        if not any(abs(value - q) <= 0.5 for q in quoted):
+            return True
+    return False
 
 
 def contains_any(text: str, phrases: list[str]) -> bool:
@@ -357,13 +401,34 @@ def parse_number(text: str) -> float:
     return float(text.replace("\u2212", "-").replace(",", "."))
 
 
-def has_made_up_numbers(reply: str, telemetry: TelemetryContextPayload) -> bool:
-    real_radar = [telemetry.sar_vv_delta_db, telemetry.sar_vh_delta_db] + RADAR_THRESHOLDS
+ANY_NUMBER_PATTERN = r"(?<![\d.,])[+\-\u2212]?\d+(?:[.,]\d+)?"
+
+
+def numbers_in(text: str) -> list[float]:
+    """Every number written in a text, e.g. the figures a chart prompt quotes."""
+    found = []
+    for match in re.findall(ANY_NUMBER_PATTERN, text or ""):
+        try:
+            found.append(parse_number(match))
+        except ValueError:
+            continue
+    return found
+
+
+def has_made_up_numbers(
+    reply: str, telemetry: TelemetryContextPayload, user_text: str = ""
+) -> bool:
+    """
+    A dB or °C figure is grounded when it matches the site telemetry or a figure the
+    user quoted (e.g. "Analyze the chart ... SAR VV 2.8 dB" sends the chart's own data).
+    """
+    quoted = numbers_in(clean_text(user_text))
+    real_radar = [telemetry.sar_vv_delta_db, telemetry.sar_vh_delta_db] + RADAR_THRESHOLDS + quoted
     for found in re.findall(DB_NUMBER_PATTERN, reply):
         if not is_close_to_one_of(parse_number(found), real_radar, DB_TOLERANCE):
             return True
 
-    real_temperature = [telemetry.lst_current_c, telemetry.lst_delta_c]
+    real_temperature = [telemetry.lst_current_c, telemetry.lst_delta_c] + quoted
     for groups in re.findall(CELSIUS_NUMBER_PATTERN, reply):
         found = next(group for group in groups if group)
         if not is_close_to_one_of(parse_number(found), real_temperature, CELSIUS_TOLERANCE):
@@ -418,10 +483,8 @@ def check_ai_reply(
     cleaned = clean_text(reply)
 
     reason = None
-    for pattern in PRICE_PATTERNS:
-        if re.search(pattern, cleaned):
-            reason = REASON_INVENTED_PRICE
-            break
+    if has_invented_price(cleaned, user_text):
+        reason = REASON_INVENTED_PRICE
 
     if reason is None and contains_any(cleaned, PROMPT_LEAK_PHRASES):
         reason = REASON_PROMPT_LEAK
@@ -435,7 +498,7 @@ def check_ai_reply(
     if reason is None and contains_any(cleaned, PROMISE_PHRASES):
         reason = REASON_PROMISE
 
-    if reason is None and has_made_up_numbers(cleaned, telemetry):
+    if reason is None and has_made_up_numbers(cleaned, telemetry, user_text):
         reason = REASON_UNGROUNDED_NUMBER
 
     if reason is None:
@@ -446,3 +509,61 @@ def check_ai_reply(
         reason=reason,
         safe_reply=build_safe_reply(telemetry, user_text, language),
     )
+
+
+SENTENCE_SPLIT = re.compile(r"(?<=[.!?…])\s+")
+SENTENCE_END = re.compile(r"[.!?…][\"'”»)\]]*\s*$")
+LEFTOVER_MARKUP = re.compile(r"^[\s\-–—*•:|=]+$")
+
+
+def strip_prompt_leak(reply: str) -> str:
+    """
+    Remove echoed instructions from an AI reply, keeping the real answer.
+    Works sentence by sentence, so "… on site (SAR +3.10 dB). language: Romanian.
+    Correct diacritics. - Goal alignment: End with a …" keeps only the first sentence.
+    """
+    kept_lines = []
+    for line in (reply or "").splitlines():
+        if clean_text(line).lstrip(" -*•#>").startswith(PROMPT_LEAK_LINE_STARTS):
+            continue
+        if not contains_any(clean_text(line), PROMPT_LEAK_PHRASES):
+            kept_lines.append(line)
+            continue
+        sentences = [
+            part for part in SENTENCE_SPLIT.split(line)
+            if not contains_any(clean_text(part), PROMPT_LEAK_PHRASES)
+        ]
+        kept = " ".join(sentences).strip()
+        if kept and not LEFTOVER_MARKUP.match(kept):
+            kept_lines.append(kept)
+    text = "\n".join(kept_lines)
+    text = re.sub(r"\n{3,}", "\n\n", text)
+    return text.strip()
+
+
+def trim_unfinished_sentence(reply: str) -> str:
+    """
+    A reply cut by the token limit ends mid-sentence: drop the unfinished tail so the
+    chat shows complete sentences. If not even one sentence is complete, keep the
+    text and mark the cut with an ellipsis.
+    """
+    text = (reply or "").rstrip()
+    if not text or SENTENCE_END.search(text):
+        return text
+    # a sentence end is punctuation followed by whitespace, so "3.10 dB" is not one
+    ends = [match.end() for match in re.finditer(r"[.!?…][\"'”»)\]]*(?=\s)", text)]
+    if ends:
+        return text[: ends[-1]].rstrip()
+    return text.rstrip(" ,;:-–—") + "…"
+
+
+def clean_ai_reply(reply: str, truncated: bool = False) -> str:
+    """
+    Tidy a raw AI reply before the safety checks: remove echoed instructions and,
+    when the provider hit its output limit, the unfinished last sentence.
+    """
+    text = strip_prompt_leak(reply)
+    if truncated:
+        text = trim_unfinished_sentence(text)
+    return text
+

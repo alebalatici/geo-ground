@@ -1,11 +1,15 @@
 import { useMemo, useRef, useState } from "react";
 import { useLanguage } from "../../context/LanguageContext.jsx";
+import { LOCALES } from "../../i18n/translations.js";
 import {
   REQUEST_FILE_NAMES,
   REQUEST_TEMPLATES,
   buildRequestContext,
   buildRequestText,
 } from "./officialRequests.js";
+import "./enterpriseStudio.css";
+
+const TEMPLATE_ICONS = { urbanism: "⌂", landBook: "▤", zoning: "◫", utilities: "⚡" };
 
 // Official Requests & Legal Document Drafter: deterministic Romanian templates, no API calls.
 export default function AuthorityChannelTab({ site, insights, landFields, initialTemplate }) {
@@ -15,6 +19,8 @@ export default function AuthorityChannelTab({ site, insights, landFields, initia
   );
   // User edits per template; a template without edits always shows the freshly generated text.
   const [edited, setEdited] = useState({});
+  // Ticked checklist items per template ({ [templateId]: { [index]: true } }).
+  const [ticked, setTicked] = useState({});
   const [copied, setCopied] = useState(false);
   const copyTimer = useRef(null);
 
@@ -25,9 +31,25 @@ export default function AuthorityChannelTab({ site, insights, landFields, initia
   const generated = useMemo(() => buildRequestText(templateId, context), [templateId, context]);
   const text = edited[templateId] ?? generated;
   const isEdited = edited[templateId] !== undefined;
+  const lineCount = text ? text.split(/\r?\n/).length : 0;
 
   const docs = t(`enterprise.authorities.guide.${templateId}.docs`);
   const channels = t(`enterprise.authorities.guide.${templateId}.channels`);
+  const docList = Array.isArray(docs) ? docs : [];
+  const channelList = Array.isArray(channels) ? channels : [];
+  const done = ticked[templateId] || {};
+  const doneCount = docList.filter((_, i) => done[i]).length;
+  const allDone = docList.length > 0 && doneCount === docList.length;
+  const [primaryChannel, ...otherChannels] = channelList;
+
+  function toggleDoc(i) {
+    setTicked((prev) => {
+      const cur = { ...(prev[templateId] || {}) };
+      if (cur[i]) delete cur[i];
+      else cur[i] = true;
+      return { ...prev, [templateId]: cur };
+    });
+  }
 
   function flashCopied() {
     setCopied(true);
@@ -71,17 +93,29 @@ export default function AuthorityChannelTab({ site, insights, landFields, initia
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-      <div className="space-y-3 rounded-lg border border-border-subtle bg-surface-elevated p-4">
-        <div>
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-            {t("enterprise.authorities.title")}
-          </h3>
-          <p className="mt-1 text-[11px] text-text-muted">{t("enterprise.authorities.subtitle")}</p>
-        </div>
+  const renderChannel = (c, featured = false) => (
+    <li key={c.name} className={`gg-docs__channel${featured ? " is-featured" : ""}`}>
+      {featured && <span className="gg-docs__channel-tag">{t("enterprise.authorities.submitHere")}</span>}
+      {c.url ? (
+        <a href={c.url} target="_blank" rel="noopener noreferrer" className="gg-docs__channel-name is-link">
+          {c.name} <span aria-hidden="true">↗</span>
+        </a>
+      ) : (
+        <span className="gg-docs__channel-name">{c.name}</span>
+      )}
+      <span className="gg-docs__channel-note">{c.note}</span>
+    </li>
+  );
 
-        <div role="radiogroup" aria-label={t("enterprise.authorities.chooseTemplate")} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+  return (
+    <div className="gg-docs">
+      <section className="gg-docs__studio" aria-labelledby="gg-docs-title">
+        <header>
+          <h3 id="gg-docs-title" className="gg-section-title">{t("enterprise.authorities.title")}</h3>
+          <p className="gg-docs__subtitle">{t("enterprise.authorities.subtitle")}</p>
+        </header>
+
+        <div role="radiogroup" aria-label={t("enterprise.authorities.chooseTemplate")} className="gg-docs__templates">
           {REQUEST_TEMPLATES.map((id) => {
             const active = id === templateId;
             return (
@@ -91,130 +125,123 @@ export default function AuthorityChannelTab({ site, insights, landFields, initia
                 role="radio"
                 aria-checked={active}
                 onClick={() => setTemplateId(id)}
-                className={`rounded-lg border px-3 py-2 text-left transition ${
-                  active
-                    ? "border-accent-amber bg-surface-base"
-                    : "border-border-subtle bg-surface-base hover:border-accent-amber"
-                }`}
+                className={`gg-docs__template${active ? " is-active" : ""}`}
               >
-                <span className={`block text-xs font-semibold ${active ? "text-accent-amber" : "text-text-primary"}`}>
-                  {t(`enterprise.authorities.templates.${id}.label`)}
+                <span className="gg-docs__template-icon" aria-hidden="true">{TEMPLATE_ICONS[id]}</span>
+                <span className="gg-docs__template-text">
+                  <span className="gg-docs__template-label">{t(`enterprise.authorities.templates.${id}.label`)}</span>
+                  <span className="gg-docs__template-recipient">{t(`enterprise.authorities.templates.${id}.recipient`)}</span>
                 </span>
-                <span className="mt-0.5 block text-[11px] text-text-muted">
-                  {t(`enterprise.authorities.templates.${id}.recipient`)}
-                </span>
+                {active && <span className="gg-docs__template-check" aria-hidden="true">✓</span>}
               </button>
             );
           })}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          {language !== "ro" ? (
-            <span className="gg-chip">{t("enterprise.authorities.romanianBadge")}</span>
-          ) : (
-            <span />
-          )}
-          {isEdited && (
-            <button
-              type="button"
-              onClick={() =>
-                setEdited((prev) => {
-                  const next = { ...prev };
-                  delete next[templateId];
-                  return next;
-                })
-              }
-              className="text-[11px] font-medium text-text-muted underline-offset-2 transition hover:text-text-primary hover:underline"
-            >
-              {t("enterprise.authorities.regenerate")}
-            </button>
-          )}
+        <div className="gg-docs__sheet">
+          <div className="gg-docs__toolbar">
+            <div className="gg-docs__toolbar-meta">
+              <span className="gg-docs__toolbar-title">{t(`enterprise.authorities.templates.${templateId}.label`)}</span>
+              <span className="gg-docs__toolbar-count">
+                {t("enterprise.authorities.counts", { chars: text.length.toLocaleString(LOCALES[language] || "en-GB"), lines: lineCount })}
+                {isEdited && <span className="gg-chip gg-chip--amber">{t("enterprise.authorities.editedBadge")}</span>}
+              </span>
+            </div>
+            <div className="gg-docs__toolbar-actions">
+              <button type="button" onClick={handleCopy} className="gg-btn gg-btn--primary gg-btn--sm">
+                <span aria-hidden="true">{copied ? "✓" : "⧉"}</span>
+                {copied ? t("enterprise.authorities.copied") : t("enterprise.authorities.copy")}
+              </button>
+              <button type="button" onClick={handleDownload} className="gg-btn gg-btn--secondary gg-btn--sm">
+                <span aria-hidden="true">↓</span>
+                {t("enterprise.authorities.downloadShort")}
+              </button>
+            </div>
+          </div>
+          <textarea
+            value={text}
+            onChange={(e) => setEdited((prev) => ({ ...prev, [templateId]: e.target.value }))}
+            rows={22}
+            spellCheck={false}
+            lang="ro"
+            aria-label={t(`enterprise.authorities.templates.${templateId}.label`)}
+            className="gg-docs__paper"
+          />
         </div>
 
-        <textarea
-          value={text}
-          onChange={(e) => setEdited((prev) => ({ ...prev, [templateId]: e.target.value }))}
-          rows={22}
-          spellCheck={false}
-          lang="ro"
-          aria-label={t(`enterprise.authorities.templates.${templateId}.label`)}
-          className="w-full resize-y rounded border border-border-subtle bg-surface-base px-3 py-3 font-mono text-[11px] leading-relaxed text-text-primary focus:border-accent-amber focus:outline-none"
-        />
-
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={handleCopy}
-            className="rounded-lg border border-accent-amber bg-surface-elevated px-4 py-2 text-xs font-bold text-accent-amber transition hover:bg-accent-amber hover:text-slate-950"
-          >
-            {copied ? t("enterprise.authorities.copied") : t("enterprise.authorities.copy")}
-          </button>
-          <button
-            type="button"
-            onClick={handleDownload}
-            className="rounded-lg border border-border-subtle bg-surface-base px-4 py-2 text-xs font-medium text-text-secondary transition hover:text-text-primary"
-          >
-            {t("enterprise.authorities.download")}
-          </button>
+        <div className="gg-docs__footer">
+          <div className="gg-docs__footer-actions">
+            {isEdited && (
+              <button
+                type="button"
+                onClick={() =>
+                  setEdited((prev) => {
+                    const next = { ...prev };
+                    delete next[templateId];
+                    return next;
+                  })
+                }
+                className="gg-btn gg-btn--ghost"
+              >
+                {t("enterprise.authorities.regenerate")}
+              </button>
+            )}
+          </div>
+          {language !== "ro" && <span className="gg-chip">{t("enterprise.authorities.romanianBadge")}</span>}
           <span className="sr-only" aria-live="polite">
             {copied ? t("enterprise.authorities.copied") : ""}
           </span>
         </div>
-      </div>
+      </section>
 
-      <div className="space-y-4 rounded-lg border border-border-subtle bg-surface-elevated p-4">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-          {t("enterprise.authorities.guideTitle")}
-        </h3>
+      <aside className="gg-docs__guide" aria-labelledby="gg-docs-guide">
+        <h3 id="gg-docs-guide" className="gg-section-title">{t("enterprise.authorities.guideTitle")}</h3>
 
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">
-            {t("enterprise.authorities.docsTitle")}
-          </p>
-          <ul className="mt-2 space-y-1.5 text-xs">
-            {Array.isArray(docs) &&
-              docs.map((d) => (
-                <li key={d} className="flex items-start gap-2">
-                  <span className="text-accent-amber">□</span>
-                  <span className="text-text-secondary">{d}</span>
-                </li>
-              ))}
+          <div className="gg-docs__progress-head">
+            <p className="gg-docs__kicker">{t("enterprise.authorities.docsTitle")}</p>
+            <span className={`gg-docs__progress-count${allDone ? " is-done" : ""}`}>
+              {t("enterprise.authorities.docsReady", { done: doneCount, total: docList.length })}
+            </span>
+          </div>
+          <div
+            className="gg-docs__progress"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={docList.length}
+            aria-valuenow={doneCount}
+            aria-label={t("enterprise.authorities.docsTitle")}
+          >
+            <span style={{ width: `${docList.length ? (doneCount / docList.length) * 100 : 0}%` }} />
+          </div>
+          <ul className="gg-docs__checklist">
+            {docList.map((d, i) => (
+              <li key={d}>
+                <label className={`gg-docs__check${done[i] ? " is-done" : ""}`}>
+                  <input type="checkbox" checked={Boolean(done[i])} onChange={() => toggleDoc(i)} />
+                  <span className="gg-docs__checkbox" aria-hidden="true">✓</span>
+                  <span className="gg-docs__check-text">{d}</span>
+                </label>
+              </li>
+            ))}
           </ul>
+          {allDone && <p className="gg-docs__ready">{t("enterprise.authorities.allReady")}</p>}
         </div>
 
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">
-            {t("enterprise.authorities.channelsTitle")}
-          </p>
-          <ul className="mt-2 space-y-2 text-xs">
-            {Array.isArray(channels) &&
-              channels.map((c) => (
-                <li key={c.name} className="rounded border border-border-subtle bg-surface-base p-2">
-                  {c.url ? (
-                    <a
-                      href={c.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="font-semibold text-accent-amber hover:underline"
-                    >
-                      {c.name} ↗
-                    </a>
-                  ) : (
-                    <span className="font-semibold text-text-primary">{c.name}</span>
-                  )}
-                  <span className="mt-0.5 block text-[11px] text-text-muted">{c.note}</span>
-                </li>
-              ))}
+          <p className="gg-docs__kicker">{t("enterprise.authorities.channelsTitle")}</p>
+          <ul className="gg-docs__channels">
+            {primaryChannel && renderChannel(primaryChannel, true)}
+            {otherChannels.map((c) => renderChannel(c))}
           </ul>
         </div>
 
-        <p className="text-[11px] text-text-muted">
+        <p className="gg-docs__timeline">
+          <span aria-hidden="true">⏱</span>
           {t(`enterprise.authorities.guide.${templateId}.timeline`)}
         </p>
-        <p className="border-t border-border-subtle pt-3 text-[11px] italic text-text-muted">
-          {t("enterprise.authorities.disclaimer")}
-        </p>
-      </div>
+        <p className="gg-docs__disclaimer">{t("enterprise.authorities.disclaimer")}</p>
+      </aside>
     </div>
   );
 }

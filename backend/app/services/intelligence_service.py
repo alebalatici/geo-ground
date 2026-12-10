@@ -8,8 +8,12 @@ from sqlalchemy.orm import Session
 from app.integrations.llm.client import GeminiClient, get_llm_client
 from app.repositories.site_repository import SiteRepository
 from app.services.chat_guardrail import (
+    REASON_PROMPT_LEAK,
+    GuardrailVerdict,
+    build_safe_reply,
     check_ai_reply,
     check_user_message,
+    clean_ai_reply,
     remove_unsafe_history,
     resolve_reply_language,
 )
@@ -71,6 +75,9 @@ class IntelligenceService:
         language = normalize_language(language)
         telemetry = self._load_site_telemetry(site_id)
         result = self.llm_client.generate_executive_summary(telemetry, language=language)
+        summary = clean_ai_reply(result.text, truncated=getattr(result, "truncated", False))
+        if not summary:
+            summary = result.text
 
         key_signals = self._derive_key_signal_badges(telemetry, language=language)
 
@@ -79,7 +86,7 @@ class IntelligenceService:
             site_name=telemetry.site_name,
             signal_type=telemetry.signal_type,
             severity=telemetry.severity,
-            summary=result.text,
+            summary=summary,
             key_signals=key_signals,
             provider_used=result.provider,
             generated_at=datetime.now(timezone.utc),
@@ -124,11 +131,21 @@ class IntelligenceService:
             language=language,
         )
 
-        reply = result.text
+        # Drop echoed instructions and a sentence cut by the token limit before the
+        # safety checks, so the user sees one clean, complete answer.
+        reply = clean_ai_reply(result.text, truncated=getattr(result, "truncated", False))
         provider_used = result.provider
-        output_check = check_ai_reply(
-            reply, telemetry, user_text=request.message, language=language
-        )
+        if not reply:
+            # The whole reply was echoed instructions: answer from the real numbers.
+            output_check = GuardrailVerdict(
+                allowed=False,
+                reason=REASON_PROMPT_LEAK,
+                safe_reply=build_safe_reply(telemetry, request.message, language),
+            )
+        else:
+            output_check = check_ai_reply(
+                reply, telemetry, user_text=request.message, language=language
+            )
         if not output_check.allowed:
             reply = output_check.safe_reply
             provider_used = f"guardrail ({output_check.reason})"

@@ -12,8 +12,8 @@ from unittest.mock import MagicMock
 
 from app.integrations.llm.client import GeminiClient, LLMGenerationResult
 from app.integrations.llm.prompts import (
-    build_assistant_prompt,
-    build_executive_prompt,
+    build_assistant_system_instruction,
+    build_executive_system_instruction,
     build_language_directive,
 )
 from app.schemas.intelligence import SiteChatRequest, TelemetryContextPayload, normalize_language
@@ -87,12 +87,12 @@ class TestPromptLanguageDirective(unittest.TestCase):
         self.assertIn("English", build_language_directive("en"))
         self.assertIn("English", build_language_directive("xx"))
 
-    def test_prompts_carry_the_directive(self) -> None:
-        chat = build_assistant_prompt(TELEMETRY, "Ce se întâmplă?", language="ro")
-        brief = build_executive_prompt(TELEMETRY, language="ro")
+    def test_system_instructions_carry_the_directive(self) -> None:
+        chat = build_assistant_system_instruction(TELEMETRY, language="ro")
+        brief = build_executive_system_instruction(TELEMETRY, language="ro")
         self.assertIn("RESPONSE LANGUAGE: Romanian", chat)
         self.assertIn("RESPONSE LANGUAGE: Romanian", brief)
-        self.assertIn("RESPONSE LANGUAGE: English", build_executive_prompt(TELEMETRY))
+        self.assertIn("RESPONSE LANGUAGE: English", build_executive_system_instruction(TELEMETRY))
 
 
 class TestRomanianNumbersAndUnits(unittest.TestCase):
