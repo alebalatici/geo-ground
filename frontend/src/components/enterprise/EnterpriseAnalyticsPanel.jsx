@@ -151,7 +151,7 @@ export default function EnterpriseAnalyticsPanel({
 
   if (!site) {
     const emptyCard = (
-      <div className="gg-card gg-empty">
+      <div className="gg-card gg-card--subtle gg-empty">
         <p className="gg-card__title">{t("enterprise.title")}</p>
         <p className="gg-muted">
           {t("enterprise.emptyDescription")}
@@ -480,7 +480,7 @@ function OverviewTab({ site, registry, registryLoading, insights, insightsLoadin
       </section>
 
       <div className="gg-grid-2">
-        <div className="gg-card">
+        <div className="gg-card gg-card--subtle">
           <h3 className="gg-card__title">{t("enterprise.overview.telemetrySummary")}</h3>
           <div className="gg-rows">
             <div className="gg-row"><span>{t("enterprise.overview.totalArea")}</span><span>{formatAreaM2(site.area_m2)}</span></div>
@@ -497,7 +497,7 @@ function OverviewTab({ site, registry, registryLoading, insights, insightsLoadin
           </div>
         </div>
 
-        <div className="gg-card">
+        <div className="gg-card gg-card--subtle">
           <div className="gg-ov__boundary-head">
             <h3 className="gg-card__title">{t("enterprise.overview.boundary")}</h3>
             <button

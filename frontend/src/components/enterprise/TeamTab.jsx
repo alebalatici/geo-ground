@@ -58,7 +58,7 @@ export default function TeamTab() {
     <div className="space-y-4">
       <form
         onSubmit={handleInvite}
-        className="flex flex-wrap items-end gap-2 rounded-lg border border-border-subtle bg-surface-elevated p-4"
+        className="gg-card--subtle flex flex-wrap items-end gap-2 rounded-lg border border-border-subtle bg-surface-elevated p-4"
       >
         <label className="flex-1 text-xs text-text-muted">
           {t("enterprise.team.inviteLabel")}
@@ -92,7 +92,7 @@ export default function TeamTab() {
         {error && <p className="w-full text-xs text-status-red">{t(error)}</p>}
       </form>
 
-      <div className="rounded-lg border border-border-subtle bg-surface-elevated p-4">
+      <div className="gg-card--subtle rounded-lg border border-border-subtle bg-surface-elevated p-4">
         <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-text-secondary">
           {t("enterprise.team.members")} {team ? `(${team.length})` : ""}
         </h3>

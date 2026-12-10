@@ -196,13 +196,32 @@ class ParcelLocation(BaseModel):
     source: Literal["nominatim", "local_bounds", "unknown"]
 
 
+class ParcelTransitStop(BaseModel):
+    name: str | None = Field(None, description="Stop or station name from OpenStreetMap (None when unnamed).")
+    modes: list[str] = Field(default_factory=list, description="Modes served: bus, trolleybus, tram, metro, train.")
+    kind: str = Field(..., description="Main mode: metro, train, tram or bus.")
+    distance_m: int = Field(..., description="Straight-line distance from the parcel centroid.")
+    walk_m: int = Field(..., description="Estimated walking distance (street detour factor applied).")
+    walk_min: int = Field(..., description="Estimated walking time in minutes (~4.8 km/h).")
+
+
 class ParcelTransit(BaseModel):
     source: Literal["overpass", "estimate"]
     radius_m: int
-    counts: dict[str, int] | None = Field(None, description="Stops by kind: bus, tram, metro, train.")
+    counts: dict[str, int] | None = Field(
+        None, description="Stops by kind: bus (incl. trolleybus), tram, metro, train."
+    )
+    stop_count: int | None = Field(None, description="Distinct stops within the radius.")
     nearest_stop_m: int | None = None
     nearest_stop_kind: str | None = None
     nearest_stop_name: str | None = None
+    stops: list[ParcelTransitStop] = Field(
+        default_factory=list, description="Up to 3 nearest named stops / stations, nearest first."
+    )
+    lines: dict[str, list[str]] = Field(
+        default_factory=dict, description="Line references serving the nearby stops, per mode."
+    )
+    modes: list[str] = Field(default_factory=list, description="Modes available within the radius.")
     score: int = Field(..., ge=0, le=100)
     level: Literal["high", "moderate", "car_dependent"]
 

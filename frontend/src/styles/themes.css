@@ -121,6 +121,14 @@
   --hero-sweep-4: var(--status-slate-bright);
   /* Very soft light behind the title while the sweep runs */
   --hero-title-glow: rgb(var(--palette-rose-rgb) / 0.12);
+
+  /* --- Primary map actions ("Draw a site", "Compare") --------------------- */
+  /* Filled warm copper pill: rose blended toward the amber status tone */
+  --cta-action-bg: linear-gradient(135deg, var(--palette-rose), color-mix(in srgb, var(--palette-rose) 58%, var(--status-amber-bright)));
+  --cta-action-bg-hover: linear-gradient(135deg, color-mix(in srgb, var(--palette-rose) 80%, var(--palette-cream)), var(--palette-rose));
+  --cta-action-text: var(--palette-obsidian);
+  --cta-action-ring: rgb(var(--palette-cream-rgb) / 0.55);
+  --cta-action-glow: rgb(var(--palette-rose-rgb) / 0.55);
 }
 
 
@@ -221,4 +229,12 @@
   --hero-sweep-3: var(--status-green-deep);
   --hero-sweep-4: var(--status-slate-deep);
   --hero-title-glow: rgb(var(--palette-mauve-rgb) / 0.1);
+
+  /* --- Primary map actions ("Draw a site", "Compare") --------------------- */
+  /* Filled plum pill: aubergine into mauve */
+  --cta-action-bg: linear-gradient(135deg, var(--palette-aubergine), var(--palette-mauve));
+  --cta-action-bg-hover: linear-gradient(135deg, var(--palette-midnight), var(--palette-aubergine));
+  --cta-action-text: var(--palette-cream);
+  --cta-action-ring: rgb(var(--palette-white-rgb) / 0.7);
+  --cta-action-glow: rgb(var(--palette-aubergine-rgb) / 0.45);
 }

@@ -332,11 +332,33 @@ const en = {
     connectivity: {
       name: 'Connectivity index',
       what:
-        'A 0–100 score for how well the parcel is linked to public transit: the distance to the nearest stop ' +
-        'and the number of bus, tram, metro and train stops within about 900 m.',
+        'A 0–100 score built from real OpenStreetMap stops within 1.2 km of the parcel centre: walking distance ' +
+        'to the nearest stop, how many stops are within reach (closer ones weigh more), the mix of modes ' +
+        '(bus, trolleybus, tram, metro, rail) and the number of distinct lines.',
       read:
-        'Above 65 means high connectivity, 35–65 moderate, below 35 car-dependent. ' +
-        'Good transit access usually raises land value and makes a site more attractive for housing, offices and retail.',
+        'Above 65 means high connectivity, 35–65 moderate, below 35 car-dependent. Walking distances are estimated ' +
+        'from straight-line distance plus a street detour factor. Good transit access usually raises land value and ' +
+        'makes a site more attractive for housing, offices and retail.',
+    },
+    zoning: {
+      name: 'Indicative zoning & flood risk',
+      what:
+        'A screening estimate, not an official record. Flood exposure is derived from hydrographic proximity to rivers ' +
+        'and canals (for example the Bega, Someș or Dâmbovița), elevation and floodplain buffers around them; land use, ' +
+        'utilities and road access come from urban land-use heuristics for the parcel’s area.',
+      read:
+        'Use it to spot sites that need a closer look. Only the municipality can confirm buildability and constraints: ' +
+        'request a Certificat de Urbanism (Urbanism Certificate) for zoning and restrictions, and an Extras CF ' +
+        '(land registry extract) for ownership and encumbrances.',
+    },
+    floodRisk: {
+      name: 'Flood risk (indicative)',
+      what:
+        'Flags parcels that sit inside an estimated buffer around rivers and canals (such as the Bega, Someș or ' +
+        'Dâmbovița) or on low-lying floodplain terrain, based on hydrographic proximity and elevation.',
+      read:
+        '“Yes” means the site deserves a flood check, not that it floods. The official flood-hazard status is stated ' +
+        'in the Certificat de Urbanism, based on the water authority’s (ANAR) hazard maps.',
     },
     valuation: {
       name: 'Land value estimate',
@@ -397,10 +419,16 @@ const en = {
       title: 'Transit & connectivity',
       loading: 'Checking nearby public transit…',
       unavailable: 'Transit data unavailable.',
-      kinds: { bus: 'Bus', tram: 'Tram', metro: 'Metro', train: 'Train' },
+      kinds: { bus: 'Bus', trolleybus: 'Trolleybus', tram: 'Tram', metro: 'Metro', train: 'Train' },
       nearest: 'Nearest stop',
       noneInRadius: 'None within {radius} m',
       radiusNote: 'OpenStreetMap stops within {radius} m of the parcel centre.',
+      stopsTitle: 'Nearest stops',
+      unnamedStop: 'Unnamed stop',
+      walk: '{minutes} min walk',
+      distanceAria: '{distance} m away, about {minutes} minutes on foot',
+      linesTitle: 'Lines nearby',
+      moreLines: '+{count} more',
       estimated: 'Live transit data unavailable right now; score estimated from the area type.',
       levels: { high: 'High connectivity', moderate: 'Moderate', car_dependent: 'Car-dependent' },
     },
@@ -1681,11 +1709,33 @@ const ro = {
     connectivity: {
       name: 'Indice de conectivitate',
       what:
-        'Un scor 0–100 care măsoară cât de bine este legată parcela de transportul public: distanța până la cea mai apropiată stație ' +
-        'și numărul de stații de autobuz, tramvai, metrou și tren pe o rază de circa 900 m.',
+        'Un scor 0–100 calculat din stațiile reale OpenStreetMap aflate la cel mult 1,2 km de centrul parcelei: distanța de mers ' +
+        'pe jos până la cea mai apropiată stație, câte stații sunt la îndemână (cele apropiate cântăresc mai mult), varietatea ' +
+        'mijloacelor de transport (autobuz, troleibuz, tramvai, metrou, tren) și numărul de linii distincte.',
       read:
-        'Peste 65 înseamnă conectivitate ridicată, 35–65 moderată, sub 35 zonă dependentă de mașină. ' +
-        'Accesul bun la transport crește de obicei valoarea terenului și atractivitatea pentru locuințe, birouri și retail.',
+        'Peste 65 înseamnă conectivitate ridicată, 35–65 moderată, sub 35 zonă dependentă de mașină. Distanțele de mers pe jos ' +
+        'sunt estimate din distanța în linie dreaptă plus un factor de ocol pe străzi. Accesul bun la transport crește de obicei ' +
+        'valoarea terenului și atractivitatea pentru locuințe, birouri și retail.',
+    },
+    zoning: {
+      name: 'Zonare și risc de inundații (orientativ)',
+      what:
+        'O estimare de triere, nu un document oficial. Expunerea la inundații este dedusă din proximitatea hidrografică față de ' +
+        'râuri și canale (de exemplu Bega, Someș sau Dâmbovița), din altitudine și din zonele-tampon de luncă din jurul lor; ' +
+        'regimul terenului, utilitățile și accesul rutier provin din euristici de utilizare urbană a terenului pentru zona parcelei.',
+      read:
+        'Folosește-o ca să identifici terenurile care merită verificate. Doar primăria poate confirma construibilitatea și ' +
+        'restricțiile: solicită un Certificat de Urbanism pentru zonare și restricții și un Extras CF (extras de carte funciară) ' +
+        'pentru proprietate și sarcini.',
+    },
+    floodRisk: {
+      name: 'Risc de inundații (orientativ)',
+      what:
+        'Marchează parcelele aflate într-o zonă-tampon estimată în jurul râurilor și canalelor (precum Bega, Someș sau Dâmbovița) ' +
+        'ori pe teren jos, de luncă, pe baza proximității hidrografice și a altitudinii.',
+      read:
+        '„Da” înseamnă că terenul merită o verificare a riscului de inundații, nu că este inundabil. Statutul oficial apare în ' +
+        'Certificatul de Urbanism, pe baza hărților de hazard ale Administrației Naționale „Apele Române” (ANAR).',
     },
     valuation: {
       name: 'Estimare preț teren',
@@ -1746,10 +1796,16 @@ const ro = {
       title: 'Transport și conectivitate',
       loading: 'Se verifică transportul public din apropiere…',
       unavailable: 'Datele de transport nu sunt disponibile.',
-      kinds: { bus: 'Autobuz', tram: 'Tramvai', metro: 'Metrou', train: 'Tren' },
+      kinds: { bus: 'Autobuz', trolleybus: 'Troleibuz', tram: 'Tramvai', metro: 'Metrou', train: 'Tren' },
       nearest: 'Cea mai apropiată stație',
       noneInRadius: 'Niciuna pe o rază de {radius} m',
       radiusNote: 'Stații OpenStreetMap pe o rază de {radius} m de centrul parcelei.',
+      stopsTitle: 'Cele mai apropiate stații',
+      unnamedStop: 'Stație fără nume',
+      walk: '{minutes} min pe jos',
+      distanceAria: 'la {distance} m, cam {minutes} minute pe jos',
+      linesTitle: 'Linii în zonă',
+      moreLines: 'încă {count}',
       estimated: 'Datele de transport în timp real nu sunt disponibile acum; scorul este estimat după tipul zonei.',
       levels: { high: 'Conectivitate ridicată', moderate: 'Moderată', car_dependent: 'Dependent de mașină' },
     },

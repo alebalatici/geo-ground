@@ -108,7 +108,7 @@ function DashboardPage() {
         tutorialOn={tutorial.on}
         onToggleTutorial={tutorial.toggle}
       />
-      <HeroSection missionHref="/#mission" />
+      <HeroSection />
       <TierStatement key={viewMode} tier={viewMode} />
       <main id="platform" className="platform-workspace gg-workspace">
         <section className="gg-stack">

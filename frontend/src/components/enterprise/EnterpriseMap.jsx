@@ -359,14 +359,18 @@ export default function EnterpriseMap({
       <div className="gg-ws__toolbar" role="toolbar" aria-label={t("enterprise.map.toolbarLabel")}>
         <button
           type="button"
-          className={`gg-btn gg-btn--sm ${compareMode ? "gg-btn--primary" : "gg-btn--secondary"}`}
+          className="gg-action-pill"
           aria-pressed={compareMode}
           onClick={toggleCompare}
           disabled={!baselineCenter}
         >
-          <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
-            <path d="M5 2v12M11 2v12M2 5h6M8 11h6" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinecap="round" />
-          </svg>
+          {compareMode ? (
+            <span className="gg-action-pill__live" aria-hidden="true" />
+          ) : (
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M5 2v12M11 2v12M2 5h6M8 11h6" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" />
+            </svg>
+          )}
           {compareMode ? t("enterprise.map.compareOn") : t("enterprise.map.compare")}
         </button>
 

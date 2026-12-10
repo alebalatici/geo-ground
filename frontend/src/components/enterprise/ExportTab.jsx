@@ -284,7 +284,7 @@ export default function ExportTab({ site, activeYear, registry }) {
           { id: "csv", t: t("enterprise.export.csvTitle"), d: t("enterprise.export.csvDescription"), a: exportCsv, l: t("enterprise.export.downloadCsv") },
           { id: "geojson", t: t("enterprise.export.geojsonTitle"), d: t("enterprise.export.geojsonDescription"), a: exportGeoJson, l: t("enterprise.export.downloadGeojson") },
         ].map((x) => (
-          <div key={x.id} className="flex flex-col justify-between gap-3 rounded-lg border border-border-subtle bg-surface-elevated p-4">
+          <div key={x.id} className="gg-card--subtle flex flex-col justify-between gap-3 rounded-lg border border-border-subtle bg-surface-elevated p-4">
             <div>
               <h3 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">{x.t}</h3>
               <p className="mt-1 text-xs text-text-muted">{x.d}</p>

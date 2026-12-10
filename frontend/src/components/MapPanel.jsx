@@ -260,7 +260,21 @@ export default function MapPanel({
 
         <div className="map-draw-bar" data-tour="draw-site">
           {!drawing && !formOpen && (
-            <button type="button" className="map-tool-button map-tool-button-primary" onClick={startDrawing}>
+            <button type="button" className="map-tool-button gg-action-pill" onClick={startDrawing}>
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <path
+                  d="M3 12.5 5.5 3.5 12.5 5 13 11.5Z"
+                  fill="currentColor"
+                  fillOpacity="0.18"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinejoin="round"
+                />
+                <circle cx="3" cy="12.5" r="1.6" fill="currentColor" />
+                <circle cx="5.5" cy="3.5" r="1.6" fill="currentColor" />
+                <circle cx="12.5" cy="5" r="1.6" fill="currentColor" />
+                <circle cx="13" cy="11.5" r="1.6" fill="currentColor" />
+              </svg>
               {t("map.drawSite")}
             </button>
           )}

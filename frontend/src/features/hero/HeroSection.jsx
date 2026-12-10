@@ -1,21 +1,17 @@
 import { useState } from 'react';
 import { useLanguage } from '../../context/LanguageContext.jsx';
-import { Link } from 'react-router-dom';
-import { scrollToSection } from '../../utils/scrollHelpers.js';
 import TextReveal from '../../components/motion/TextReveal.jsx';
 import AmbientHeroBackDrop from './AmbientHeroBackDrop.jsx';
 import './hero.css';
 
-function handleSectionClick(event, targetId) {
-  if (scrollToSection(targetId)) {
-    event.preventDefault();
-  }
-}
-
-export default function HeroSection({ missionHref, primaryLabel, primaryTargetId }) {
+/*
+ * Opening screen. It has no buttons of its own: "See plans" and "Our mission"
+ * already live in the top navigation bar, so the hero is just the message and
+ * the animated orbital artwork.
+ */
+export default function HeroSection() {
   const { t } = useLanguage();
-  const { eyebrow, title, headline, description, primaryButton, secondaryButton } = t('hero');
-  const resolvedPrimaryTarget = primaryTargetId || primaryButton.targetId;
+  const { eyebrow, title, headline, description } = t('hero');
   // The colour sweep runs once; afterwards the title goes back to a plain
   // theme colour (no clipped gradient left behind on the text).
   const [sweepDone, setSweepDone] = useState(false);
@@ -37,26 +33,6 @@ export default function HeroSection({ missionHref, primaryLabel, primaryTargetId
         </h1>
         <TextReveal key={headline} as="p" className="hero__headline" text={headline} delay={320} step={30} />
         <p className="hero__description hero__intro hero__intro--description">{description}</p>
-
-        <div className="hero__actions hero__intro hero__intro--actions">
-          <a
-            href={`#${resolvedPrimaryTarget}`}
-            className="hero__button hero__button--primary"
-            onClick={(event) => handleSectionClick(event, resolvedPrimaryTarget)}
-          >
-            {primaryLabel || primaryButton.label}
-          </a>
-          {missionHref ? <Link
-            to={missionHref}
-            className="hero__button hero__button--secondary"
-          >{secondaryButton.label}</Link> : <a
-            href={`#${secondaryButton.targetId}`}
-            className="hero__button hero__button--secondary"
-            onClick={(event) => handleSectionClick(event, secondaryButton.targetId)}
-          >
-            {secondaryButton.label}
-          </a>}
-        </div>
       </div>
     </section>
   );

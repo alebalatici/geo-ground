@@ -1,14 +1,8 @@
 /* Enterprise Overview (executive KPIs + estimator) and Map & Compare workspace.
-   Builds on enterpriseStudio.css (.gg-btn, .gg-kpi, .gg-charts__*) and exportTab.css (.gg-card--featured). Theme variables only,
+   Builds on enterpriseStudio.css (.gg-btn, .gg-kpi, .gg-charts__*) and dashboard.css (.gg-card--featured). Theme variables only,
    except the investment-quality hues, which match the polygon colors drawn on the Leaflet map. */
 
-.gg-card--featured {
-  border: 1.5px solid var(--accent-primary);
-  background:
-    linear-gradient(135deg, color-mix(in srgb, var(--accent-primary) 22%, transparent), transparent 65%),
-    var(--gg-card-bg, var(--bg-surface-elevated));
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent-primary) 14%, transparent), var(--gg-shadow, none);
-}
+/* .gg-card--featured: defined once in styles/dashboard.css (card glow hierarchy). */
 
 /* ---------- Shared: segmented control, status, quality badge, deltas ---------- */
 .gg-seg {

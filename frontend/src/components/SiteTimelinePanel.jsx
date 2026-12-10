@@ -62,7 +62,7 @@ export default function SiteTimelinePanel({ siteId, activeYear, onChangeYear }) 
   ).sort((a, b) => a - b);
 
   return (
-    <div className="gg-card">
+    <div className="gg-card gg-card--subtle">
       <div className="gg-card__head">
         <h3 className="gg-card__title">{t("telemetry.title", { year: activeYear })}</h3>
         <span className="gg-chip">{t("telemetry.observations", { count: yearPoints.length })}</span>

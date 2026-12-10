@@ -166,7 +166,7 @@ export default function SiteAssistantSidebar({ activeSite, activeYear = null }) 
       ref={asideRef}
       id="gg-site-assistant"
       data-tour="site-analyst"
-      className={`gg-card gg-assistant${sheetOpen ? " gg-assistant--open" : ""}`}
+      className={`gg-card gg-card--subtle gg-assistant${sheetOpen ? " gg-assistant--open" : ""}`}
       aria-label={t("assistant.ariaLabel")}
     >
       <div className="gg-assistant__head">

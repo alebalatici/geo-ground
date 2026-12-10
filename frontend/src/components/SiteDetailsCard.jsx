@@ -67,7 +67,7 @@ function LocationBox({ site, insights, t, locale }) {
   const locality = data?.location?.locality || (data ? "—" : pending);
 
   return (
-    <div className="gg-card gg-card--inset gg-details__box">
+    <div className="gg-card gg-card--inset gg-card--subtle gg-details__box">
       <p className="gg-label">{t("siteDetails.parcel.title")}</p>
       <div className="gg-rows">
         <div className="gg-row">
@@ -139,7 +139,7 @@ function ValuationBox({ insights, activeYear, tier, onRequestUpgrade, t, locale 
   }
 
   return (
-    <div className="gg-card gg-card--inset gg-details__box">
+    <div className="gg-card gg-card--inset gg-card--subtle gg-details__box">
       <div className="gg-details__boxhead">
         <MetricTooltip metric="valuation">
           <span className="gg-label">{t("siteDetails.valuation.title", { year: activeYear })}</span>
@@ -151,13 +151,79 @@ function ValuationBox({ insights, activeYear, tier, onRequestUpgrade, t, locale 
   );
 }
 
+/** Up to 3 nearest named stops: "Calea Șagului (Tram/Bus) · 340 m · 5 min walk". */
+function TransitStops({ stops, t, locale }) {
+  return (
+    <div className="gg-stops">
+      <p className="gg-stops__title">{t("siteDetails.transit.stopsTitle")}</p>
+      <ol className="gg-stops__list">
+        {stops.map((stop) => {
+          const modes = (stop.modes?.length ? stop.modes : [stop.kind])
+            .map((mode) => t(`siteDetails.transit.kinds.${mode}`))
+            .join("/");
+          const distance = stop.distance_m.toLocaleString(locale);
+          return (
+            <li key={`${stop.name}-${stop.distance_m}`} className="gg-stops__item">
+              <span className="gg-stops__name">
+                {stop.name || t("siteDetails.transit.unnamedStop")}
+                <span className="gg-stops__modes"> ({modes})</span>
+              </span>
+              <span
+                className="gg-stops__dist"
+                aria-label={t("siteDetails.transit.distanceAria", { distance, minutes: stop.walk_min })}
+              >
+                {distance} m
+                <span className="gg-stops__walk"> · {t("siteDetails.transit.walk", { minutes: stop.walk_min })}</span>
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
+// City modes first; mainline rail refs (e.g. "R 9613") are long, so fewer are shown.
+const LINE_MODES = ["metro", "tram", "trolleybus", "bus", "train"];
+const LINES_PER_MODE = { train: 3 };
+const DEFAULT_LINES_PER_MODE = 6;
+
+/** Line references serving the nearby stops, grouped by mode. */
+function TransitLines({ lines, t }) {
+  const groups = LINE_MODES.filter((mode) => lines?.[mode]?.length);
+  if (!groups.length) return null;
+  return (
+    <div className="gg-lines">
+      <p className="gg-stops__title">{t("siteDetails.transit.linesTitle")}</p>
+      <ul className="gg-lines__list">
+        {groups.map((mode) => {
+          const refs = lines[mode];
+          const shown = LINES_PER_MODE[mode] ?? DEFAULT_LINES_PER_MODE;
+          const extra = refs.length - shown;
+          return (
+            <li key={mode} className="gg-lines__group">
+              <span className="gg-lines__mode">{t(`siteDetails.transit.kinds.${mode}`)}</span>
+              {refs.slice(0, shown).map((ref) => (
+                <span key={ref} className="gg-lines__ref">{ref}</span>
+              ))}
+              {extra > 0 && (
+                <span className="gg-lines__more">{t("siteDetails.transit.moreLines", { count: extra })}</span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
 function TransitBox({ insights, t, locale }) {
   const { data, loading, error } = insights;
   const transit = data?.transit;
 
   // Full-width strip: title, score badge and source note on the left, counts + nearest stop on the right.
   return (
-    <div className="gg-card gg-card--inset gg-details__box gg-details__box--strip">
+    <div className="gg-card gg-card--inset gg-card--subtle gg-details__box gg-details__box--strip">
       <div className="gg-strip__head">
         <MetricTooltip metric="connectivity">
           <span className="gg-label">{t("siteDetails.transit.title")}</span>
@@ -190,14 +256,19 @@ function TransitBox({ insights, t, locale }) {
                 </div>
               ))}
             </div>
-            <div className="gg-row gg-strip__nearest">
-              <span>{t("siteDetails.transit.nearest")}</span>
-              <span>
-                {transit.nearest_stop_m === null || transit.nearest_stop_m === undefined
-                  ? t("siteDetails.transit.noneInRadius", { radius: transit.radius_m })
-                  : `${transit.nearest_stop_m.toLocaleString(locale)} m · ${t(`siteDetails.transit.kinds.${transit.nearest_stop_kind}`)}`}
-              </span>
-            </div>
+            {transit.stops?.length > 0 ? (
+              <TransitStops stops={transit.stops} t={t} locale={locale} />
+            ) : (
+              <div className="gg-row gg-strip__nearest">
+                <span>{t("siteDetails.transit.nearest")}</span>
+                <span>
+                  {transit.nearest_stop_m === null || transit.nearest_stop_m === undefined
+                    ? t("siteDetails.transit.noneInRadius", { radius: transit.radius_m })
+                    : `${transit.nearest_stop_m.toLocaleString(locale)} m · ${t(`siteDetails.transit.kinds.${transit.nearest_stop_kind}`)}`}
+                </span>
+              </div>
+            )}
+            <TransitLines lines={transit.lines} t={t} />
           </div>
         )}
       </div>
@@ -214,7 +285,7 @@ export default function SiteDetailsCard({ site, loading, activeYear = 2026, tier
   const hasPolygon = useMemo(() => Array.isArray(site?.polygon) && site.polygon.length >= 4, [site]);
 
   return (
-    <div className="gg-card gg-card--featured gg-details-card">
+    <div className="gg-card gg-card--subtle gg-details-card">
       <div className="gg-card__head">
         <h2 className="gg-card__title">{t("siteDetails.title")}</h2>
         {site && (
@@ -253,12 +324,21 @@ export default function SiteDetailsCard({ site, loading, activeYear = 2026, tier
               )}
 
               {zoning && (
-                <div className="gg-card gg-card--inset gg-details__box gg-details__box--wide">
-                  <p className="gg-label">{t("siteDetails.zoningTitle")}</p>
+                <div className="gg-card gg-card--inset gg-card--subtle gg-details__box gg-details__box--wide">
+                  <div className="gg-details__boxhead">
+                    <MetricTooltip metric="zoning">
+                      <span className="gg-label">{t("siteDetails.zoningTitle")}</span>
+                    </MetricTooltip>
+                  </div>
                   <div className="gg-rows gg-details__zoning">
                     <div className="gg-row"><span>{t("siteDetails.land")}</span><span>{zoning.landStatus}</span></div>
                     <div className="gg-row"><span>{t("siteDetails.urbanismPlan")}</span><span>{zoning.urbanismDoc || t("common.none")}</span></div>
-                    <div className="gg-row"><span>{t("siteDetails.floodRisk")}</span><span>{yesNo(zoning.floodZone)}</span></div>
+                    <div className="gg-row">
+                      <MetricTooltip metric="floodRisk">
+                        <span>{t("siteDetails.floodRisk")}</span>
+                      </MetricTooltip>
+                      <span>{yesNo(zoning.floodZone)}</span>
+                    </div>
                     <div className="gg-row"><span>{t("siteDetails.protectedArea")}</span><span>{zoning.protectedArea === "none" ? t("common.no") : t(`siteDetails.protectedValues.${zoning.protectedArea}`)}</span></div>
                     <div className="gg-row"><span>{t("siteDetails.utilities")}</span><span>{yesNo(zoning.utilities)}</span></div>
                     <div className="gg-row"><span>{t("siteDetails.roadAccess")}</span><span>{yesNo(zoning.roadAccess)}</span></div>

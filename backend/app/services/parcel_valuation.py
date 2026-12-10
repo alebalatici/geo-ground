@@ -139,20 +139,42 @@ def connectivity_factor(score: int | float) -> float:
     return round(0.85 + 0.003 * min(max(float(score), 0.0), 100.0), 3)
 
 
-def connectivity_score(counts: dict[str, int], nearest_m: float | None, radius_m: int) -> int:
+# Diversity points per mode present (capped at 20): rail-based modes weigh more than buses.
+MODE_DIVERSITY_POINTS = {"bus": 6, "trolleybus": 3, "tram": 6, "metro": 9, "train": 6}
+
+
+def connectivity_score(
+    stops: list[dict[str, Any]],
+    line_count: int,
+    radius_m: int,
+    walk_factor: float = 1.25,
+) -> int:
     """
-    0–100 transit connectivity index:
-    proximity of the nearest stop (40) + bus (20) + tram (15) + metro (15) + train (10).
+    0–100 transit connectivity index from real stops (each with `walk_m` and `modes`):
+
+    - proximity (35): walking distance to the nearest stop; full marks up to 150 m,
+      zero at the edge of the search radius (walked);
+    - density (30): stops within reach, each weighted by how close it is (6 close stops = full);
+    - diversity (20): modes served (bus, trolleybus, tram, metro, train);
+    - lines (15): distinct line references (15 lines = full). When OSM has no route
+      relations for the area, the number of stops stands in for it.
     """
-    proximity = 0.0 if nearest_m is None else max(0.0, 1.0 - nearest_m / max(radius_m, 1)) * 40
-    score = (
-        proximity
-        + min(counts.get("bus", 0), 8) / 8 * 20
-        + min(counts.get("tram", 0), 4) / 4 * 15
-        + min(counts.get("metro", 0), 2) / 2 * 15
-        + min(counts.get("train", 0), 1) * 10
-    )
-    return int(round(min(score, 100.0)))
+    if not stops:
+        return 0
+    reach_m = max(radius_m * walk_factor, 1.0)
+
+    nearest_walk = min(stop["walk_m"] for stop in stops)
+    proximity = 35.0 * max(0.0, 1.0 - max(nearest_walk - 150.0, 0.0) / max(reach_m - 150.0, 1.0))
+
+    weights = sum(max(0.0, 1.0 - stop["walk_m"] / reach_m) for stop in stops)
+    density = 30.0 * min(weights, 6.0) / 6.0
+
+    modes = {mode for stop in stops for mode in stop.get("modes", [])}
+    diversity = min(sum(MODE_DIVERSITY_POINTS.get(mode, 0) for mode in modes), 20)
+
+    lines = 15.0 * min(line_count, 15) / 15.0 if line_count else min(len(stops) * 1.5, 7.5)
+
+    return int(round(min(proximity + density + diversity + lines, 100.0)))
 
 
 def estimated_connectivity_score(basis: str) -> int:

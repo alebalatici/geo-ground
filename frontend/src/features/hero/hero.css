@@ -8,7 +8,8 @@
   isolation: isolate;
   display: flex;
   align-items: center;
-  min-height: 0;
+  /* A tall, open first screen: the orbital artwork gets room to move. */
+  min-height: clamp(520px, 74vh, 820px);
   overflow: hidden;
 }
 
@@ -29,7 +30,7 @@
   width: 100%;
   max-width: 1440px;
   margin: 0 auto;
-  padding: 56px 24px 72px;
+  padding: clamp(72px, 11vh, 132px) 24px clamp(96px, 14vh, 160px);
 }
 
 /* --- Text ----------------------------------------------------------------- */
@@ -168,17 +169,13 @@
   }
 }
 
-/* 2. Headline: word by word (TextReveal). 3. Description and buttons fade up. */
+/* 2. Headline: word by word (TextReveal). 3. Description fades up. */
 .hero__intro {
   animation: hero-fade-up 620ms var(--easing-emphasized) both;
 }
 
 .hero__intro--description {
   animation-delay: 560ms;
-}
-
-.hero__intro--actions {
-  animation-delay: 700ms;
 }
 
 @keyframes hero-fade-up {
@@ -190,54 +187,6 @@
     opacity: 1;
     transform: none;
   }
-}
-
-/* --- Buttons -------------------------------------------------------------- */
-.hero__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 28px;
-}
-
-.hero__button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: var(--touch-target);
-  padding: 11px 22px;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  font-size: 0.875rem;
-  font-weight: 600;
-  text-decoration: none;
-  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
-}
-
-.hero__button:focus-visible {
-  outline: 2px solid var(--focus-ring-color);
-  outline-offset: 3px;
-}
-
-.hero__button--primary {
-  background: var(--accent-primary);
-  color: var(--accent-primary-text);
-}
-
-.hero__button--primary:hover {
-  background: var(--accent-primary-hover);
-  transform: translateY(-1px);
-}
-
-.hero__button--secondary {
-  border-color: var(--border-subtle);
-  background: color-mix(in srgb, var(--bg-surface-primary) 60%, transparent);
-  color: var(--text-primary);
-}
-
-.hero__button--secondary:hover {
-  background: var(--bg-surface-elevated);
-  transform: translateY(-1px);
 }
 
 /* --- Ambient backdrop ----------------------------------------------------- */
@@ -345,14 +294,141 @@
   filter: drop-shadow(0 0 6px var(--hero-orbit-dot));
 }
 
+/* --- Continuous orbital motion -------------------------------------------- */
+/* Rings sway a few degrees around the ground point, each at its own pace, so
+   the ellipses slowly cross and separate. Satellites travel along the rings
+   (SVG animateMotion in AmbientHeroBackDrop.jsx) with a fading trail. */
+.hero-backdrop__ring {
+  transform-box: view-box;
+  transform-origin: 790px 290px;
+}
+
+.hero-backdrop__ring--drift-a {
+  animation: hero-ring-drift-a 38s ease-in-out infinite alternate;
+}
+
+.hero-backdrop__ring--drift-b {
+  animation: hero-ring-drift-b 52s ease-in-out infinite alternate;
+}
+
+.hero-backdrop__ring--drift-c {
+  animation: hero-ring-drift-c 64s ease-in-out infinite alternate;
+}
+
+@keyframes hero-ring-drift-a {
+  from {
+    transform: rotate(-3deg) scale(0.985);
+  }
+  to {
+    transform: rotate(4deg) scale(1.015);
+  }
+}
+
+@keyframes hero-ring-drift-b {
+  from {
+    transform: rotate(5deg) scale(1.01);
+  }
+  to {
+    transform: rotate(-4deg) scale(0.99);
+  }
+}
+
+@keyframes hero-ring-drift-c {
+  from {
+    transform: rotate(-2deg);
+  }
+  to {
+    transform: rotate(3deg);
+  }
+}
+
+.hero-backdrop__trail {
+  fill: var(--hero-orbit-dot);
+  stroke: none;
+}
+
+.hero-backdrop__satellite--small .hero-backdrop__trail {
+  transform: scale(0.8);
+}
+
+/* Ground point the orbits circle: steady core and two expanding pulses. */
+.hero-backdrop__core {
+  fill: var(--hero-orbit-dot);
+  filter: drop-shadow(0 0 8px var(--hero-orbit-dot));
+}
+
+.hero-backdrop__pulse {
+  fill: none;
+  stroke: var(--hero-orbit-dot);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: hero-beacon-pulse 4.8s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+}
+
+.hero-backdrop__pulse--late {
+  animation-delay: 2.4s;
+}
+
+@keyframes hero-beacon-pulse {
+  0% {
+    opacity: 0.55;
+    transform: scale(0.2);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+
+/* Soft halo behind the orbit centre that slowly breathes. */
+.hero-backdrop__aura {
+  position: absolute;
+  top: 52%;
+  left: 66%;
+  width: min(760px, 70vw);
+  aspect-ratio: 2.2;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--hero-spotlight), transparent);
+  transform: translate(-50%, -50%);
+  animation: hero-aura-breathe 9s ease-in-out infinite alternate;
+}
+
+@keyframes hero-aura-breathe {
+  from {
+    opacity: 0.55;
+    transform: translate(-50%, -50%) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.06);
+  }
+}
+
+/* The contour map fades gently in and out, like terrain catching light. */
+.hero-backdrop__topo--base {
+  animation: hero-topo-breathe 14s ease-in-out infinite alternate;
+}
+
+@keyframes hero-topo-breathe {
+  from {
+    opacity: 0.7;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 /* --- Responsive ----------------------------------------------------------- */
 @media (max-width: 720px) {
-  .hero__content {
-    padding: 36px 16px 64px;
+  .hero {
+    min-height: clamp(440px, 64vh, 620px);
   }
 
-  .hero__button {
-    flex: 1 1 auto;
+  .hero__content {
+    padding: 64px 16px 96px;
   }
 
   /* No mouse on touch screens: keep the spotlight small and still. */
@@ -363,22 +439,20 @@
       transparent 70%
     );
   }
+
+  .hero-backdrop__aura {
+    left: 60%;
+    width: 110vw;
+  }
 }
 
-/* Small phones: buttons stack, full width, easy to tap. */
 @media (max-width: 480px) {
+  .hero {
+    min-height: clamp(400px, 60vh, 560px);
+  }
+
   .hero__content {
-    padding: 28px 16px 56px;
-  }
-
-  .hero__actions {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 10px;
-  }
-
-  .hero__button {
-    width: 100%;
+    padding: 52px 16px 84px;
   }
 }
 
@@ -389,12 +463,16 @@
     will-change: auto;
   }
 
-  .hero-backdrop__orbit--dashed {
+  .hero-backdrop__orbit--dashed,
+  .hero-backdrop__ring,
+  .hero-backdrop__aura,
+  .hero-backdrop__topo--base {
     animation: none;
   }
 
-  .hero__button {
-    transition: none;
+  .hero-backdrop__pulse {
+    animation: none;
+    opacity: 0.3;
   }
 
   .hero__title--sweep,
@@ -408,9 +486,4 @@
     -webkit-text-fill-color: currentColor;
     color: var(--text-primary);
   }
-
-  .hero__button--primary:hover,
-  .hero__button--secondary:hover {
-    transform: none;
-  }
-}
+}

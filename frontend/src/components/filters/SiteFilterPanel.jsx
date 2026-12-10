@@ -24,7 +24,7 @@ export default function SiteFilterPanel({ filters, onChange, shownCount, totalCo
   const activeCount = countActiveFilters(filters);
 
   return (
-    <div className="gg-card gg-filters">
+    <div className="gg-card gg-card--subtle gg-filters">
       <div className="gg-card__head gg-filters__head">
         <h3 className="gg-card__title">
           {t("filters.title")}

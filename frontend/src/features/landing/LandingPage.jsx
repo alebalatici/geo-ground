@@ -25,7 +25,7 @@ function PlanIcon({ enterprise }) {
 function PlanCard({ plan }) {
   const { t } = useLanguage();
   const copy = t(`landing.plans.${plan.id}`);
-  return <article className={`plan-card${plan.featured ? ' plan-card--featured' : ''}`}>
+  return <article className={`plan-card ${plan.featured ? 'plan-card--featured gg-card--featured' : 'gg-card--subtle'}`}>
     <div className="plan-card__top"><div className="plan-card__identity"><span className="plan-card__icon"><PlanIcon enterprise={plan.featured} /></span><div><p className="plan-card__eyebrow">{t(plan.featured ? 'landing.eyebrowFeatured' : 'landing.eyebrowDefault')}</p><h3>{copy.name}</h3></div></div></div>
     <p className="plan-card__audience">{copy.audience}</p>
     <p className="plan-card__price"><strong>{copy.price}</strong>{copy.cadence && <span>{copy.cadence}</span>}</p>
@@ -80,7 +80,7 @@ export default function LandingPage({ onSignIn }) {
     target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, []);
 
-  return <div className="landing-page"><TopNavbar variant="landing" onSignIn={onSignIn} /><HeroSection primaryLabel={t('hero.explorePlans')} primaryTargetId="plans" />
+  return <div className="landing-page"><TopNavbar variant="landing" onSignIn={onSignIn} /><HeroSection />
     <main>
       <section id="plans" className="landing-plans" aria-labelledby="plans-title">
         <div id="platform" className="landing-section-heading"><SectionHeading content={plansSection} titleId="plans-title" centered /></div>

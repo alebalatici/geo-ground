@@ -28,6 +28,7 @@ from app.schemas.site import (
     ParcelInsightResponse,
     ParcelLocation,
     ParcelTransit,
+    ParcelTransitStop,
     ParcelValuation,
     ParcelValuationYear,
 )
@@ -37,9 +38,11 @@ from app.services.site_service import InvalidSitePolygonError
 logger = logging.getLogger(__name__)
 
 TRANSIT_RADIUS_M = overpass.DEFAULT_RADIUS_M
+TOP_STOPS = 3
 
 Geocoder = Callable[[float, float], dict[str, Any]]
-TransitFetcher = Callable[[float, float, int], list[dict[str, Any]]]
+# Returns {"stops": [grouped stops, nearest first], "lines": {mode: [refs]}}.
+TransitFetcher = Callable[[float, float, int], dict[str, Any]]
 
 
 class ParcelInsightService:
@@ -49,7 +52,7 @@ class ParcelInsightService:
         transit_fetcher: TransitFetcher | None = None,
     ) -> None:
         self.geocoder = geocoder or nominatim.reverse_geocode
-        self.transit_fetcher = transit_fetcher or overpass.fetch_transit_stops
+        self.transit_fetcher = transit_fetcher or overpass.fetch_transit
 
     def build_insights(self, payload: ParcelInsightRequest) -> ParcelInsightResponse:
         ring = self._outer_ring(payload.geometry.coordinates)
@@ -111,7 +114,7 @@ class ParcelInsightService:
 
     def _transit(self, lat: float, lon: float, basis: str) -> ParcelTransit:
         try:
-            stops = self.transit_fetcher(lat, lon, TRANSIT_RADIUS_M)
+            snapshot = self.transit_fetcher(lat, lon, TRANSIT_RADIUS_M)
         except OsmServiceError as exc:
             logger.info("Transit data unavailable, using an estimate: %s", exc)
             score = pv.estimated_connectivity_score(basis)
@@ -122,18 +125,30 @@ class ParcelInsightService:
                 level=pv.connectivity_level(score),
             )
 
+        stops = snapshot.get("stops") or []
+        lines = snapshot.get("lines") or {}
+
         counts = {kind: 0 for kind in overpass.TRANSIT_KINDS}
         for stop in stops:
-            counts[stop["kind"]] = counts.get(stop["kind"], 0) + 1
+            for mode in stop.get("modes") or [stop["kind"]]:
+                kind = "bus" if mode == "trolleybus" else mode
+                if kind in counts:
+                    counts[kind] += 1
         nearest = stops[0] if stops else None
-        score = pv.connectivity_score(counts, nearest["distance_m"] if nearest else None, TRANSIT_RADIUS_M)
+        line_count = sum(len(refs) for refs in lines.values())
+        score = pv.connectivity_score(stops, line_count, TRANSIT_RADIUS_M, overpass.WALK_DETOUR_FACTOR)
+        named = [stop for stop in stops if stop.get("name")][:TOP_STOPS]
         return ParcelTransit(
             source="overpass",
             radius_m=TRANSIT_RADIUS_M,
             counts=counts,
+            stop_count=len(stops),
             nearest_stop_m=nearest["distance_m"] if nearest else None,
             nearest_stop_kind=nearest["kind"] if nearest else None,
             nearest_stop_name=nearest.get("name") if nearest else None,
+            stops=[ParcelTransitStop(**stop) for stop in named],
+            lines=lines,
+            modes=[m for m in overpass.TRANSIT_MODES if any(m in (s.get("modes") or []) for s in stops)],
             score=score,
             level=pv.connectivity_level(score),
         )

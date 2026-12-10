@@ -71,16 +71,6 @@
 }
 
 /* --- Card ----------------------------------------------------------------- */
-/* Featured card (same recipe as the Enterprise studio cards in exportTab.css / enterpriseWorkspace.css),
-   defined here too so the Executive view gets it without the Enterprise stylesheets. */
-.gg-card--featured {
-  border: 1.5px solid var(--accent-primary);
-  background:
-    linear-gradient(135deg, color-mix(in srgb, var(--accent-primary) 22%, transparent), transparent 65%),
-    var(--gg-card-bg, var(--bg-surface-elevated));
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent-primary) 14%, transparent), var(--gg-shadow, none);
-}
-
 .gg-card {
   min-width: 0;
   padding: 20px;
@@ -98,6 +88,51 @@
 .gg-card--inset {
   background: var(--gg-card-inset);
   box-shadow: none;
+}
+
+/* --- Card glow hierarchy ------------------------------------------------------
+   Two intensities, one recipe, shared by the Executive and Enterprise views:
+     .gg-card--featured  primary focus cards (AI executive brief, active compare
+                         preview, featured plan, studio panels): accent border,
+                         4 px halo and an outer glow.
+     .gg-card--subtle    supporting containers (Site analyst, Timeline, Site details
+                         and its sub-cards, Enterprise panels): tinted hairline and a
+                         soft glow, so nothing looks flat or disconnected.
+   ":root" lifts specificity one step so these win over single-class component rules
+   (enterpriseStudio.css, exportTab.css, Tailwind utilities) loaded after this file. */
+:root .gg-card--featured {
+  border: 1.5px solid var(--accent-primary);
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--accent-primary) 22%, transparent), transparent 65%),
+    var(--gg-card-bg, var(--bg-surface-elevated));
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--accent-primary) 14%, transparent),
+    0 0 38px -6px color-mix(in srgb, var(--accent-primary) 34%, transparent),
+    var(--gg-shadow, none);
+}
+
+:root .gg-card--subtle {
+  border-color: color-mix(in srgb, var(--accent-primary) 30%, var(--gg-line));
+  background-image: linear-gradient(
+    150deg,
+    color-mix(in srgb, var(--accent-primary) 7%, transparent),
+    transparent 55%
+  );
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--accent-primary) 6%, transparent),
+    0 0 26px -8px color-mix(in srgb, var(--accent-primary) 24%, transparent),
+    var(--gg-shadow, none);
+}
+
+/* Sub-cards inside a card: same family, quieter still. */
+:root .gg-card--inset.gg-card--subtle {
+  border-color: color-mix(in srgb, var(--accent-primary) 22%, var(--gg-line));
+  background-image: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--accent-primary) 5%, transparent),
+    transparent 60%
+  );
+  box-shadow: 0 0 18px -10px color-mix(in srgb, var(--accent-primary) 28%, transparent);
 }
 
 .gg-card__head {
@@ -900,7 +935,7 @@
   .gg-strip__head { flex-direction: column; align-items: flex-start; }
   .gg-strip__head .gg-details__note { flex-basis: auto; }
   .gg-strip__body { margin-top: 0; }
-  .gg-strip__data { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; align-items: center; }
+  .gg-strip__data { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 12px 20px; align-items: center; }
   .gg-strip__data .gg-transit { padding: 0; border-bottom: 0; }
   .gg-strip__nearest { flex-direction: column; align-items: flex-start; gap: 2px; border-bottom: 0; }
   .gg-details__zoning { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 24px; }
@@ -929,6 +964,34 @@
 .gg-transit__cell { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border: 1px solid var(--gg-line); border-radius: var(--gg-radius-sm); }
 .gg-transit__count { color: var(--text-primary); font-size: 1rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .gg-transit__kind { color: var(--text-muted); font-size: 0.6875rem; letter-spacing: 0.04em; }
+
+/* Nearest named stops + lines in the "Transit & connectivity" strip */
+.gg-stops { min-width: 0; }
+.gg-stops__title { margin: 0 0 4px; color: var(--text-muted); font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+.gg-stops__list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.gg-stops__item { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; padding: 6px 0; border-bottom: 1px solid var(--gg-line); font-size: 0.8125rem; }
+.gg-stops__item:last-child { border-bottom: 0; }
+.gg-stops__name { min-width: 0; color: var(--text-primary); font-weight: 500; }
+.gg-stops__modes { color: var(--text-muted); font-weight: 400; }
+.gg-stops__dist { color: var(--text-primary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gg-stops__walk { color: var(--text-muted); }
+.gg-lines { grid-column: 1 / -1; min-width: 0; padding-top: 8px; border-top: 1px solid var(--gg-line); }
+.gg-lines__list { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; padding: 0; list-style: none; }
+.gg-lines__group { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.gg-lines__mode { margin-right: 2px; color: var(--text-muted); font-size: 0.6875rem; }
+.gg-lines__ref {
+  min-width: 22px;
+  padding: 1px 6px;
+  border: 1px solid color-mix(in srgb, var(--accent-primary) 35%, var(--gg-line));
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--accent-primary) 8%, transparent);
+  color: var(--text-primary);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.gg-lines__more { color: var(--text-muted); font-size: 0.6875rem; }
 
 /* --- AI executive brief: full-width card above the map --------------------- */
 .gg-brief { container-type: inline-size; }
@@ -960,3 +1023,100 @@
 .gg-footnote { width: 100%; max-width: 1440px; margin: 0 auto; padding: 32px 24px 56px; }
 .gg-footnote__text { max-width: 78ch; margin: 0 auto; padding-top: 24px; border-top: 1px solid var(--gg-line); color: var(--text-muted); font-size: 0.75rem; line-height: 1.6; text-align: center; }
 @media (max-width: 768px) { .gg-footnote { padding: 16px 16px calc(96px + env(safe-area-inset-bottom, 0px)); } }
+
+/* --- Primary map action pill ----------------------------------------------
+   "Draw a site" (Executive map) and "Compare" (Enterprise regional map): the main
+   interactive tool on each map, so it must not blend in with +/−/Expand. Filled warm
+   copper (Dark) / plum (Light) from themes.css --cta-action-*, crisp icon, outer
+   glow and a lift on hover. */
+.gg-action-pill,
+.map-tool-button.gg-action-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 8px 18px 8px 14px;
+  border: 1px solid var(--cta-action-ring);
+  border-radius: 999px;
+  background: var(--cta-action-bg);
+  color: var(--cta-action-text);
+  font-size: 0.84rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--cta-action-glow) 35%, transparent),
+    0 6px 22px -4px var(--cta-action-glow),
+    0 2px 6px rgb(0 0 0 / 0.25);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+}
+
+.gg-action-pill svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.gg-action-pill:hover:not(:disabled),
+.map-tool-button.gg-action-pill:hover:not(:disabled) {
+  background: var(--cta-action-bg-hover);
+  transform: translateY(-2px);
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--cta-action-glow) 45%, transparent),
+    0 12px 30px -6px var(--cta-action-glow),
+    0 3px 8px rgb(0 0 0 / 0.28);
+}
+
+.gg-action-pill:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.gg-action-pill:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 3px;
+}
+
+.gg-action-pill:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* Compare mode switched on: same pill, pressed in, with a "live" dot. */
+.gg-action-pill[aria-pressed="true"] {
+  box-shadow:
+    inset 0 2px 6px rgb(0 0 0 / 0.25),
+    0 0 0 4px color-mix(in srgb, var(--cta-action-glow) 55%, transparent),
+    0 6px 22px -4px var(--cta-action-glow);
+}
+
+.gg-action-pill__live {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: gg-action-live 1.6s ease-in-out infinite;
+}
+
+@keyframes gg-action-live {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gg-action-pill,
+  .map-tool-button.gg-action-pill {
+    transition: none;
+  }
+
+  .gg-action-pill:hover:not(:disabled) {
+    transform: none;
+  }
+
+  .gg-action-pill__live {
+    animation: none;
+  }
+}
