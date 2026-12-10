@@ -243,7 +243,7 @@ export const LANDING_CONTENT = {
     /** Heading of the section. */
     title: 'Ground your next decision in better intelligence.',
     /** Sentence under the heading. */
-    description: 'Explore practical site monitoring today and see what is planned for professional teams.',
+    description: 'Start with free site monitoring, or open the full due diligence suite built for professional teams.',
   },
 
   /** "Our Mission" section. */
@@ -255,6 +255,65 @@ export const LANDING_CONTENT = {
     /** Paragraph next to the heading. */
     description:
       'GeoGround helps real estate professionals understand how land and properties change over time by bringing satellite observations and site intelligence into one place.',
+  },
+
+  /** "Data Sources & Satellite Fleet" section, right under "Our Mission". */
+  dataSourcesSection: {
+    /** Small uppercase label above the heading. */
+    kicker: 'Data Sources & Satellite Fleet',
+    /** Heading of the section. */
+    title: 'Three missions, one verified ground truth.',
+    /** Sentence under the heading. */
+    description:
+      'Every GeoGround signal is built on open, institutional Earth Observation data, cross-checked across radar, optical and thermal sensors.',
+    /** Labels of the small spec rows on each satellite card. */
+    specLabels: { sensor: 'Sensor', resolution: 'Resolution', signal: 'Key signal' },
+    /** One card per satellite (the line-art drawing is picked by id). */
+    satellites: [
+      {
+        id: 'sentinel1',
+        agency: 'ESA · Copernicus',
+        name: 'Sentinel-1',
+        sensor: 'C-band SAR radar',
+        resolution: '10 m',
+        signal: 'VV / VH radar backscatter',
+        description:
+          'A side-looking C-band radar that sees through cloud and darkness. Shifts in backscatter reveal earthworks, excavation and new structures as they rise.',
+      },
+      {
+        id: 'sentinel2',
+        agency: 'ESA · Copernicus',
+        name: 'Sentinel-2',
+        sensor: 'Multispectral optical (MSI)',
+        resolution: '10 m',
+        signal: 'NDVI vegetation index',
+        description:
+          'A 13-band push-broom imager. Its red and near-infrared bands drive the NDVI index we use to track vegetation health and detect land clearing.',
+      },
+      {
+        id: 'landsat',
+        agency: 'NASA · USGS',
+        name: 'Landsat 8 / 9',
+        sensor: 'OLI optical + TIRS thermal',
+        resolution: '30 m · thermal 100 m',
+        signal: 'Land Surface Temperature (LST)',
+        description:
+          'The thermal infrared sensor profiles Land Surface Temperature, while the Landsat archive (with Landsat 5 and 7) gives every parcel a continuous 2000–2026 baseline.',
+      },
+    ],
+    /** Small heading above the official attribution notes. */
+    attributionTitle: 'Source attribution',
+    /** Official attribution notes, one per data provider. */
+    attributions: [
+      {
+        provider: 'European Space Agency (ESA Copernicus)',
+        note: 'Contains modified Copernicus Sentinel data. Copernicus is the European Union\'s Earth Observation programme; the Sentinel missions are operated by the European Space Agency.',
+      },
+      {
+        provider: 'NASA / U.S. Geological Survey (USGS)',
+        note: 'Landsat data courtesy of NASA and the U.S. Geological Survey. Imagery is accessed and processed through Google Earth Engine.',
+      },
+    ],
   },
 
   /** Sentence in the footer, next to the brand. */

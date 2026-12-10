@@ -5,6 +5,7 @@ import TextReveal from '../../components/motion/TextReveal.jsx';
 import useInView from '../../hooks/useInView.js';
 import HeroSection from '../hero/HeroSection.jsx';
 import TopNavbar from '../header/TopNavbar.jsx';
+import SatelliteArt from './SatelliteArt.jsx';
 import './landing.css';
 
 // Texts (name, price, features…) live in i18n/translations.js under landing.plans.
@@ -25,15 +26,42 @@ function PlanCard({ plan }) {
   const { t } = useLanguage();
   const copy = t(`landing.plans.${plan.id}`);
   return <article className={`plan-card${plan.featured ? ' plan-card--featured' : ''}`}>
-    <div className="plan-card__top"><div className="plan-card__identity"><span className="plan-card__icon"><PlanIcon enterprise={plan.featured} /></span><div><p className="plan-card__eyebrow">{t(plan.featured ? 'landing.eyebrowFeatured' : 'landing.eyebrowDefault')}</p><h3>{copy.name}</h3></div></div>{plan.featured && <span className="plan-card__badge">{t('landing.previewBadge')}</span>}</div>
+    <div className="plan-card__top"><div className="plan-card__identity"><span className="plan-card__icon"><PlanIcon enterprise={plan.featured} /></span><div><p className="plan-card__eyebrow">{t(plan.featured ? 'landing.eyebrowFeatured' : 'landing.eyebrowDefault')}</p><h3>{copy.name}</h3></div></div></div>
     <p className="plan-card__audience">{copy.audience}</p>
     <p className="plan-card__price"><strong>{copy.price}</strong>{copy.cadence && <span>{copy.cadence}</span>}</p>
-    {plan.featured && <p className="plan-card__note">{t('landing.featuredNote')}</p>}
     <p className="plan-card__summary">{copy.summary}</p>
-    <h4>{t(plan.featured ? 'landing.plannedTitle' : 'landing.includedTitle')}</h4>
-    <ul>{copy.items.map((item) => <li key={item}><span aria-hidden="true">{plan.featured ? '○' : '✓'}</span>{item}</li>)}</ul>
-    <Link className={`plan-card__action${plan.featured ? ' plan-card__action--secondary' : ''}`} to={plan.to}>{copy.action}<span aria-hidden="true">→</span></Link>
+    <h4>{t(plan.featured ? 'landing.plusTitle' : 'landing.includedTitle')}</h4>
+    <ul>{copy.items.map((item) => <li key={item}><span aria-hidden="true">{plan.featured ? '+' : '✓'}</span>{item}</li>)}</ul>
+    <Link className={`plan-card__action${plan.featured ? '' : ' plan-card__action--secondary'}`} to={plan.to}>{copy.action}<span aria-hidden="true">→</span></Link>
   </article>;
+}
+
+function DataSourcesSection({ content }) {
+  const { specLabels, satellites, attributionTitle, attributions } = content;
+  return (
+    <section id="data-sources" className="landing-sources" aria-labelledby="data-sources-title">
+      <div className="landing-section-heading"><SectionHeading content={content} titleId="data-sources-title" centered /></div>
+      <div className="sat-grid">
+        {satellites.map((sat) => (
+          <article key={sat.id} className="sat-card">
+            <div className="sat-card__art"><SatelliteArt id={sat.id} label={`${sat.name} · ${sat.sensor}`} /></div>
+            <p className="sat-card__agency">{sat.agency}</p>
+            <h3>{sat.name}</h3>
+            <p className="sat-card__text">{sat.description}</p>
+            <dl className="sat-card__specs">
+              <div><dt>{specLabels.sensor}</dt><dd>{sat.sensor}</dd></div>
+              <div><dt>{specLabels.resolution}</dt><dd>{sat.resolution}</dd></div>
+              <div><dt>{specLabels.signal}</dt><dd>{sat.signal}</dd></div>
+            </dl>
+          </article>
+        ))}
+      </div>
+      <aside className="landing-sources__attribution" aria-label={attributionTitle}>
+        <p className="landing-sources__attribution-title">{attributionTitle}</p>
+        {attributions.map((a) => <p key={a.provider}><strong>{a.provider}.</strong> {a.note}</p>)}
+      </aside>
+    </section>
+  );
 }
 
 function SectionHeading({ content, titleId, centered = false }) {
@@ -48,7 +76,7 @@ function SectionHeading({ content, titleId, centered = false }) {
 
 export default function LandingPage({ onSignIn }) {
   const { t } = useLanguage();
-  const { plansSection, missionSection, footerTagline } = t('landing');
+  const { plansSection, missionSection, dataSourcesSection, footerTagline } = t('landing');
   const [planGridRef, planGridVisible] = useInView({ threshold: 0.15 });
 
   useEffect(() => {
@@ -70,6 +98,7 @@ export default function LandingPage({ onSignIn }) {
         </div>
         <TextReveal key={`d-${missionSection.description}`} as="p" className="landing-mission__text" text={missionSection.description} delay={480} step={14} />
       </section>
+      <DataSourcesSection content={dataSourcesSection} />
     </main>
     <footer className="landing-footer"><Link className="landing-brand" to="/"><span className="landing-brand__mark" aria-hidden="true" />GeoGround</Link><span>{footerTagline}</span></footer>
   </div>;

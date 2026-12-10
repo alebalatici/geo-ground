@@ -19,8 +19,6 @@ export default function AuthorityChannelTab({ site, insights, landFields, initia
   );
   // User edits per template; a template without edits always shows the freshly generated text.
   const [edited, setEdited] = useState({});
-  // Ticked checklist items per template ({ [templateId]: { [index]: true } }).
-  const [ticked, setTicked] = useState({});
   const [copied, setCopied] = useState(false);
   const copyTimer = useRef(null);
 
@@ -37,19 +35,7 @@ export default function AuthorityChannelTab({ site, insights, landFields, initia
   const channels = t(`enterprise.authorities.guide.${templateId}.channels`);
   const docList = Array.isArray(docs) ? docs : [];
   const channelList = Array.isArray(channels) ? channels : [];
-  const done = ticked[templateId] || {};
-  const doneCount = docList.filter((_, i) => done[i]).length;
-  const allDone = docList.length > 0 && doneCount === docList.length;
   const [primaryChannel, ...otherChannels] = channelList;
-
-  function toggleDoc(i) {
-    setTicked((prev) => {
-      const cur = { ...(prev[templateId] || {}) };
-      if (cur[i]) delete cur[i];
-      else cur[i] = true;
-      return { ...prev, [templateId]: cur };
-    });
-  }
 
   function flashCopied() {
     setCopied(true);
@@ -198,34 +184,18 @@ export default function AuthorityChannelTab({ site, insights, landFields, initia
         <h3 id="gg-docs-guide" className="gg-section-title">{t("enterprise.authorities.guideTitle")}</h3>
 
         <div>
-          <div className="gg-docs__progress-head">
+          <div className="gg-docs__list-head">
             <p className="gg-docs__kicker">{t("enterprise.authorities.docsTitle")}</p>
-            <span className={`gg-docs__progress-count${allDone ? " is-done" : ""}`}>
-              {t("enterprise.authorities.docsReady", { done: doneCount, total: docList.length })}
-            </span>
+            <span className="gg-docs__list-count">{t("enterprise.authorities.docsCount", { total: docList.length })}</span>
           </div>
-          <div
-            className="gg-docs__progress"
-            role="progressbar"
-            aria-valuemin={0}
-            aria-valuemax={docList.length}
-            aria-valuenow={doneCount}
-            aria-label={t("enterprise.authorities.docsTitle")}
-          >
-            <span style={{ width: `${docList.length ? (doneCount / docList.length) * 100 : 0}%` }} />
-          </div>
-          <ul className="gg-docs__checklist">
+          <ol className="gg-docs__reflist">
             {docList.map((d, i) => (
               <li key={d}>
-                <label className={`gg-docs__check${done[i] ? " is-done" : ""}`}>
-                  <input type="checkbox" checked={Boolean(done[i])} onChange={() => toggleDoc(i)} />
-                  <span className="gg-docs__checkbox" aria-hidden="true">✓</span>
-                  <span className="gg-docs__check-text">{d}</span>
-                </label>
+                <span className="gg-docs__ref-num" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
+                <span className="gg-docs__ref-text">{d}</span>
               </li>
             ))}
-          </ul>
-          {allDone && <p className="gg-docs__ready">{t("enterprise.authorities.allReady")}</p>}
+          </ol>
         </div>
 
         <div>
