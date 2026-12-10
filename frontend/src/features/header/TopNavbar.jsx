@@ -114,6 +114,7 @@ function MobileMenu({ open, onClose, menuId, isLanding, onSignIn }) {
         {!isLanding && <Link className="mobile-menu__link" to="/" onClick={onClose}>{labels.homeLabel}</Link>}
         {sectionLink('plans', labels.plansLabel)}
         {sectionLink('mission', labels.missionLabel)}
+        {sectionLink('data-sources', t('header.sourcesLink'))}
         <button className="mobile-menu__sign-in" type="button" onClick={() => { onClose(); onSignIn?.(); }}>
           {t('header.signIn')}
         </button>
@@ -171,6 +172,7 @@ export default function TopNavbar({
           <nav className="top-navbar__links top-navbar__links--landing" aria-label={t('header.landingNavAriaLabel')}>
             <a className="top-navbar__link" href="#plans" onClick={(event) => handleSectionLink(event, 'plans')}>{t('header.plansLink')}</a>
             <a className="top-navbar__link" href="#mission" onClick={(event) => handleSectionLink(event, 'mission')}>{t('header.missionLink')}</a>
+            <a className="top-navbar__link" href="#data-sources" onClick={(event) => handleSectionLink(event, 'data-sources')}>{t('header.sourcesLink')}</a>
           </nav>
         ) : (
           <div className="top-navbar__center">

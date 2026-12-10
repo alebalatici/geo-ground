@@ -266,8 +266,6 @@ export const LANDING_CONTENT = {
     /** Sentence under the heading. */
     description:
       'Every GeoGround signal is built on open, institutional Earth Observation data, cross-checked across radar, optical and thermal sensors.',
-    /** Labels of the small spec rows on each satellite card. */
-    specLabels: { sensor: 'Sensor', resolution: 'Resolution', signal: 'Key signal' },
     /** One card per satellite (the line-art drawing is picked by id). */
     satellites: [
       {
@@ -275,8 +273,6 @@ export const LANDING_CONTENT = {
         agency: 'ESA · Copernicus',
         name: 'Sentinel-1',
         sensor: 'C-band SAR radar',
-        resolution: '10 m',
-        signal: 'VV / VH radar backscatter',
         description:
           'A side-looking C-band radar that sees through cloud and darkness. Shifts in backscatter reveal earthworks, excavation and new structures as they rise.',
       },
@@ -285,8 +281,6 @@ export const LANDING_CONTENT = {
         agency: 'ESA · Copernicus',
         name: 'Sentinel-2',
         sensor: 'Multispectral optical (MSI)',
-        resolution: '10 m',
-        signal: 'NDVI vegetation index',
         description:
           'A 13-band push-broom imager. Its red and near-infrared bands drive the NDVI index we use to track vegetation health and detect land clearing.',
       },
@@ -295,8 +289,6 @@ export const LANDING_CONTENT = {
         agency: 'NASA · USGS',
         name: 'Landsat 8 / 9',
         sensor: 'OLI optical + TIRS thermal',
-        resolution: '30 m · thermal 100 m',
-        signal: 'Land Surface Temperature (LST)',
         description:
           'The thermal infrared sensor profiles Land Surface Temperature, while the Landsat archive (with Landsat 5 and 7) gives every parcel a continuous 2000–2026 baseline.',
       },

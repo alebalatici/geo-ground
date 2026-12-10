@@ -37,7 +37,7 @@ function PlanCard({ plan }) {
 }
 
 function DataSourcesSection({ content }) {
-  const { specLabels, satellites, attributionTitle, attributions } = content;
+  const { satellites, attributionTitle, attributions } = content;
   return (
     <section id="data-sources" className="landing-sources" aria-labelledby="data-sources-title">
       <div className="landing-section-heading"><SectionHeading content={content} titleId="data-sources-title" centered /></div>
@@ -48,11 +48,6 @@ function DataSourcesSection({ content }) {
             <p className="sat-card__agency">{sat.agency}</p>
             <h3>{sat.name}</h3>
             <p className="sat-card__text">{sat.description}</p>
-            <dl className="sat-card__specs">
-              <div><dt>{specLabels.sensor}</dt><dd>{sat.sensor}</dd></div>
-              <div><dt>{specLabels.resolution}</dt><dd>{sat.resolution}</dd></div>
-              <div><dt>{specLabels.signal}</dt><dd>{sat.signal}</dd></div>
-            </dl>
           </article>
         ))}
       </div>

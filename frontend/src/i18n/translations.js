@@ -54,6 +54,7 @@ const en = {
     landingNavAriaLabel: 'Landing page navigation',
     plansLink: 'Plans',
     missionLink: 'Our Mission',
+    sourcesLink: 'Our Sources',
     signIn: 'Sign In',
     siteSelector: {
       hiddenLabel: 'Monitored site',
@@ -1341,6 +1342,7 @@ const ro = {
     landingNavAriaLabel: 'Navigare pagina de prezentare',
     plansLink: 'Planuri',
     missionLink: 'Misiunea noastră',
+    sourcesLink: 'Sursele noastre',
     signIn: 'Autentificare',
     siteSelector: {
       hiddenLabel: 'Teren monitorizat',
@@ -1387,15 +1389,12 @@ const ro = {
       title: 'Trei misiuni, o singură realitate verificată din teren.',
       description:
         'Fiecare semnal GeoGround se bazează pe date instituționale deschise de observare a Pământului, verificate încrucișat între senzori radar, optici și termici.',
-      specLabels: { sensor: 'Senzor', resolution: 'Rezoluție', signal: 'Semnal cheie' },
       satellites: [
         {
           id: 'sentinel1',
           agency: 'ESA · Copernicus',
           name: 'Sentinel-1',
           sensor: 'Radar SAR în banda C',
-          resolution: '10 m',
-          signal: 'Retroîmprăștiere radar VV / VH',
           description:
             'Un radar cu vizare laterală în banda C, care vede prin nori și pe întuneric. Variațiile de retroîmprăștiere scot la iveală terasamentele, excavațiile și construcțiile noi pe măsură ce apar.',
         },
@@ -1404,8 +1403,6 @@ const ro = {
           agency: 'ESA · Copernicus',
           name: 'Sentinel-2',
           sensor: 'Optic multispectral (MSI)',
-          resolution: '10 m',
-          signal: 'Indicele de vegetație NDVI',
           description:
             'Un senzor optic cu 13 benzi spectrale. Benzile roșu și infraroșu apropiat alimentează indicele NDVI, cu care urmărim starea vegetației și detectăm defrișările.',
         },
@@ -1414,8 +1411,6 @@ const ro = {
           agency: 'NASA · USGS',
           name: 'Landsat 8 / 9',
           sensor: 'Optic OLI + termic TIRS',
-          resolution: '30 m · termic 100 m',
-          signal: 'Temperatura suprafeței terenului (LST)',
           description:
             'Senzorul termic în infraroșu măsoară temperatura suprafeței terenului, iar arhiva Landsat (împreună cu Landsat 5 și 7) oferă fiecărei parcele o bază continuă 2000–2026.',
         },
