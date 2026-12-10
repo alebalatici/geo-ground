@@ -1,18 +1,24 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ringToLatLngs, formatAreaM2 } from "../../utils/geo";
 import { fetchLandRegistry } from "../../api/enterpriseApi.js";
+import { fetchParcelInsights } from "../../api/endpoints.js";
 import ChartsTab from "./ChartsTab.jsx";
 import EnterpriseMap from "./EnterpriseMap.jsx";
 import LandPermitTab from "./LandPermitTab.jsx";
 import AuthorityChannelTab from "./AuthorityChannelTab.jsx";
-import TeamTab from "./TeamTab.jsx";
 import ExportTab from "./ExportTab.jsx";
 import MapPanel from "../MapPanel";
 import { useLanguage } from "../../context/LanguageContext.jsx";
 import MetricTooltip from "../common/MetricTooltip.jsx";
+import {
+  evaluateFeasibility,
+  loadLandEdits,
+  mergeLandFields,
+  saveLandEdits,
+} from "./landPermitModel.js";
 
 // Tab labels come from translations (enterprise.tabs.<id>).
-const TABS = ["overview", "map", "charts", "land", "authorities", "team", "export"];
+const TABS = ["overview", "map", "charts", "land", "authorities", "export"];
 
 // Props noi (opționale): `sites` și `onSelectSite` pentru harta cu toate parcelele.
 export default function EnterpriseAnalyticsPanel({
@@ -28,13 +34,38 @@ export default function EnterpriseAnalyticsPanel({
 }) {
   const { t } = useLanguage();
   const [tab, setTab] = useState("overview");
-  const [presetAuthority, setPresetAuthority] = useState(null);
+  const [presetTemplate, setPresetTemplate] = useState(null);
   const [reg, setReg] = useState({ siteId: null, data: null });
-  const clearPreset = useCallback(() => setPresetAuthority(null), []);
+  const [ins, setIns] = useState({ siteId: null, data: null });
+  // Land & Permit overrides typed by the user (sparse), persisted per site in localStorage.
+  const [landEdits, setLandEdits] = useState({ siteId: null, values: {} });
 
   const siteId = site?.id;
   const registryLoading = Boolean(siteId) && reg.siteId !== siteId;
   const registry = reg.siteId === siteId ? reg.data : null;
+  const insightsLoading = Boolean(siteId) && ins.siteId !== siteId;
+  const parcelInsights = ins.siteId === siteId ? ins.data : null;
+  const storedEdits = useMemo(
+    () => (landEdits.siteId === siteId ? landEdits.values : loadLandEdits(siteId)),
+    [landEdits, siteId],
+  );
+  const landFields = useMemo(
+    () => (registry ? mergeLandFields(registry, storedEdits) : null),
+    [registry, storedEdits],
+  );
+  const feasibility = useMemo(
+    () =>
+      landFields
+        ? evaluateFeasibility({
+            fields: landFields,
+            registry,
+            site,
+            transit: parcelInsights?.transit,
+            insightsLoading,
+          })
+        : null,
+    [landFields, registry, site, parcelInsights, insightsLoading],
+  );
 
   useEffect(() => {
     if (!site) return;
@@ -42,6 +73,20 @@ export default function EnterpriseAnalyticsPanel({
     fetchLandRegistry(site).then((data) => {
       if (alive) setReg({ siteId: site.id, data });
     });
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- doar la schimbarea parcelei
+  }, [siteId]);
+
+  // Parcel insights (county / city, centroid, transit score) feed the permit engine and the requests.
+  useEffect(() => {
+    if (!site) return;
+    let alive = true;
+    const ring = Array.isArray(site.polygon) ? site.polygon : [];
+    fetchParcelInsights({ ring, tier: "enterprise", cityHint: site.city || site.region || null })
+      .then((data) => alive && setIns({ siteId: site.id, data }))
+      .catch(() => alive && setIns({ siteId: site.id, data: null }));
     return () => {
       alive = false;
     };
@@ -63,9 +108,25 @@ export default function EnterpriseAnalyticsPanel({
   const rawCoords = Array.isArray(site.polygon) ? site.polygon : [];
   const mapSites = Array.isArray(sites) && sites.length > 0 ? sites : [site];
 
-  function contactAuthority(id) {
-    setPresetAuthority(id);
+  function selectTab(id) {
+    setPresetTemplate(null);
+    setTab(id);
+  }
+
+  function draftRequest(templateId) {
+    setPresetTemplate(templateId);
     setTab("authorities");
+  }
+
+  function changeLandFields(patch) {
+    const next = { ...storedEdits, ...patch };
+    saveLandEdits(site.id, next);
+    setLandEdits({ siteId: site.id, values: next });
+  }
+
+  function resetLandFields() {
+    saveLandEdits(site.id, {});
+    setLandEdits({ siteId: site.id, values: {} });
   }
 
   return (
@@ -98,7 +159,7 @@ export default function EnterpriseAnalyticsPanel({
             type="button"
             role="tab"
             aria-selected={tab === id}
-            onClick={() => setTab(id)}
+            onClick={() => selectTab(id)}
             className="gg-tab"
           >
             {t(`enterprise.tabs.${id}`)}
@@ -119,7 +180,7 @@ export default function EnterpriseAnalyticsPanel({
                 </span>
               </div>
               <div className="gg-row"><span>{t("enterprise.overview.ownership")}</span><span>{registryLoading ? "…" : registry?.ownership?.type ? t(`enterprise.ownershipShort.${registry.ownership.type}`) : t("common.unknown")}</span></div>
-              <div className="gg-row"><span>{t("enterprise.overview.permit")}</span><span>{registryLoading ? "…" : registry?.permit?.status ? t(`enterprise.permitShort.${registry.permit.status}`) : t("common.notAvailable")}</span></div>
+              <div className="gg-row"><span>{t("enterprise.overview.permit")}</span><span>{registryLoading ? "…" : feasibility ? `${t(`enterprise.permitShort.${feasibility.status}`)} · ${feasibility.score}%` : t("common.notAvailable")}</span></div>
               <div className="gg-row"><span>{t("enterprise.overview.crs")}</span><span>EPSG:4326 (WGS 84)</span></div>
               <div className="gg-row"><span>{t("enterprise.overview.vertices")}</span><span>{t("enterprise.overview.verticesValue", { count: polygonLatLngs.length })}</span></div>
             </div>
@@ -162,12 +223,25 @@ export default function EnterpriseAnalyticsPanel({
       )}
       {tab === "charts" && <ChartsTab site={site} activeYear={activeYear} />}
       {tab === "land" && (
-        <LandPermitTab registry={registry} loading={registryLoading} onContactAuthority={contactAuthority} />
+        <LandPermitTab
+          registry={registry}
+          loading={registryLoading}
+          fields={landFields}
+          feasibility={feasibility}
+          hasEdits={Object.keys(storedEdits).length > 0}
+          onChangeFields={changeLandFields}
+          onResetFields={resetLandFields}
+          onDraftRequest={draftRequest}
+        />
       )}
       {tab === "authorities" && (
-        <AuthorityChannelTab site={site} presetAuthority={presetAuthority} onPresetUsed={clearPreset} />
+        <AuthorityChannelTab
+          site={site}
+          insights={parcelInsights}
+          landFields={landFields}
+          initialTemplate={presetTemplate}
+        />
       )}
-      {tab === "team" && <TeamTab />}
       {tab === "export" && <ExportTab site={site} activeYear={activeYear} registry={registry} />}
     </div>
   );

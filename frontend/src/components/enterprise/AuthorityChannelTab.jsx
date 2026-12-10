@@ -1,157 +1,219 @@
-import { useEffect, useState } from "react";
-import { AUTHORITIES } from "../../api/enterpriseMock.js";
-import { fetchAuthorityThread, sendAuthorityMessage } from "../../api/enterpriseApi.js";
+import { useMemo, useRef, useState } from "react";
 import { useLanguage } from "../../context/LanguageContext.jsx";
-import { LOCALES } from "../../i18n/translations.js";
+import {
+  REQUEST_FILE_NAMES,
+  REQUEST_TEMPLATES,
+  buildRequestContext,
+  buildRequestText,
+} from "./officialRequests.js";
 
-export default function AuthorityChannelTab({ site, presetAuthority, onPresetUsed }) {
+// Official Requests & Legal Document Drafter: deterministic Romanian templates, no API calls.
+export default function AuthorityChannelTab({ site, insights, landFields, initialTemplate }) {
   const { language, t } = useLanguage();
-  const [authorityId, setAuthorityId] = useState(presetAuthority || AUTHORITIES[0].id);
-  const [subject, setSubject] = useState("");
-  const [body, setBody] = useState("");
-  const [sending, setSending] = useState(false);
-  const [thread, setThread] = useState({ siteId: null, items: [] });
-  const loading = thread.siteId !== site.id;
+  const [templateId, setTemplateId] = useState(
+    REQUEST_TEMPLATES.includes(initialTemplate) ? initialTemplate : REQUEST_TEMPLATES[0],
+  );
+  // User edits per template; a template without edits always shows the freshly generated text.
+  const [edited, setEdited] = useState({});
+  const [copied, setCopied] = useState(false);
+  const copyTimer = useRef(null);
 
-  useEffect(() => {
-    let alive = true;
-    fetchAuthorityThread(site.id).then((items) => {
-      if (alive) setThread({ siteId: site.id, items: Array.isArray(items) ? items : [] });
-    });
-    return () => {
-      alive = false;
-    };
-  }, [site.id]);
+  const context = useMemo(
+    () => buildRequestContext({ site, insights, fields: landFields }),
+    [site, insights, landFields],
+  );
+  const generated = useMemo(() => buildRequestText(templateId, context), [templateId, context]);
+  const text = edited[templateId] ?? generated;
+  const isEdited = edited[templateId] !== undefined;
 
-  useEffect(() => {
-    if (presetAuthority) {
-      setAuthorityId(presetAuthority);
-      onPresetUsed?.();
-    }
-  }, [presetAuthority, onPresetUsed]);
+  const docs = t(`enterprise.authorities.guide.${templateId}.docs`);
+  const channels = t(`enterprise.authorities.guide.${templateId}.channels`);
 
-  const authority = AUTHORITIES.find((a) => a.id === authorityId) || AUTHORITIES[0];
-
-  function applyTemplate(text) {
-    setSubject(text);
-    setBody(
-      t("enterprise.authorities.template", {
-        name: site.name,
-        region: site.region || t("enterprise.defaultRegion"),
-        request: text,
-      })
-    );
+  function flashCopied() {
+    setCopied(true);
+    clearTimeout(copyTimer.current);
+    copyTimer.current = setTimeout(() => setCopied(false), 2000);
   }
 
-  async function handleSend(e) {
-    e.preventDefault();
-    if (!subject.trim() || !body.trim() || sending) return;
-    setSending(true);
+  async function handleCopy() {
     try {
-      const msg = await sendAuthorityMessage(site.id, {
-        authority_id: authority.id,
-        authority_name: authority.name,
-        subject: subject.trim(),
-        body: body.trim(),
-      });
-      setThread((prev) => ({ ...prev, items: [msg, ...prev.items] }));
-      setSubject("");
-      setBody("");
-    } finally {
-      setSending(false);
+      await navigator.clipboard.writeText(text);
+      flashCopied();
+    } catch {
+      const area = document.createElement("textarea");
+      area.value = text;
+      area.setAttribute("readonly", "");
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      try {
+        if (document.execCommand("copy")) flashCopied();
+      } finally {
+        document.body.removeChild(area);
+      }
     }
+  }
+
+  function handleDownload() {
+    // BOM + CRLF so diacritics and line breaks open correctly in Notepad / Word.
+    const blob = new Blob(["﻿" + text.replace(/\r?\n/g, "\r\n")], {
+      type: "text/plain;charset=utf-8",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    const slug = String(site?.id || "parcela").replace(/[^a-z0-9-]+/gi, "-");
+    a.href = url;
+    a.download = `${REQUEST_FILE_NAMES[templateId]}-${slug}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-      <form
-        onSubmit={handleSend}
-        className="space-y-3 rounded-lg border border-border-subtle bg-surface-elevated p-4"
-      >
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-          {t("enterprise.authorities.newRequest")}
-        </h3>
-
-        <label className="block text-xs text-text-muted">
-          {t("enterprise.authorities.authority")}
-          <select
-            value={authorityId}
-            onChange={(e) => setAuthorityId(e.target.value)}
-            className="mt-1 w-full rounded border border-border-subtle bg-surface-base px-2 py-2 text-xs text-text-primary"
-          >
-            {AUTHORITIES.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <div className="flex flex-wrap gap-1.5">
-          {authority.templates.map((t) => (
-            <button
-              key={t}
-              type="button"
-              onClick={() => applyTemplate(t)}
-              className="rounded border border-border-subtle bg-surface-base px-2 py-1 text-[11px] text-text-secondary transition hover:border-accent-amber hover:text-accent-amber"
-            >
-              {t}
-            </button>
-          ))}
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="space-y-3 rounded-lg border border-border-subtle bg-surface-elevated p-4">
+        <div>
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
+            {t("enterprise.authorities.title")}
+          </h3>
+          <p className="mt-1 text-[11px] text-text-muted">{t("enterprise.authorities.subtitle")}</p>
         </div>
 
-        <input
-          value={subject}
-          onChange={(e) => setSubject(e.target.value)}
-          placeholder={t("enterprise.authorities.subject")}
-          className="w-full rounded border border-border-subtle bg-surface-base px-3 py-2 text-xs text-text-primary placeholder:text-text-muted focus:border-accent-amber focus:outline-none"
-        />
-        <textarea
-          value={body}
-          onChange={(e) => setBody(e.target.value)}
-          rows={6}
-          placeholder={t("enterprise.authorities.message")}
-          className="w-full rounded border border-border-subtle bg-surface-base px-3 py-2 text-xs text-text-primary placeholder:text-text-muted focus:border-accent-amber focus:outline-none"
-        />
-        <button
-          type="submit"
-          disabled={sending || !subject.trim() || !body.trim()}
-          className="rounded-lg border border-accent-amber bg-surface-elevated px-4 py-2 text-xs font-bold text-accent-amber transition hover:bg-accent-amber hover:text-slate-950 disabled:opacity-50"
-        >
-          {t(sending ? "enterprise.authorities.sending" : "enterprise.authorities.send")}
-        </button>
-      </form>
-
-      <div className="rounded-lg border border-border-subtle bg-surface-elevated p-4">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-          {t("enterprise.authorities.history")}
-        </h3>
-        <div className="mt-3 max-h-[380px] space-y-2 overflow-y-auto">
-          {loading ? (
-            <p className="text-xs text-text-muted">{t("enterprise.authorities.loading")}</p>
-          ) : thread.items.length === 0 ? (
-            <p className="text-xs text-text-muted">{t("enterprise.authorities.empty")}</p>
-          ) : (
-            thread.items.map((m) => (
-              <div
-                key={m.id}
-                className="rounded-lg border border-border-subtle bg-surface-base p-3 text-xs"
+        <div role="radiogroup" aria-label={t("enterprise.authorities.chooseTemplate")} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {REQUEST_TEMPLATES.map((id) => {
+            const active = id === templateId;
+            return (
+              <button
+                key={id}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                onClick={() => setTemplateId(id)}
+                className={`rounded-lg border px-3 py-2 text-left transition ${
+                  active
+                    ? "border-accent-amber bg-surface-base"
+                    : "border-border-subtle bg-surface-base hover:border-accent-amber"
+                }`}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <p className="font-semibold text-text-primary">{m.subject}</p>
-                  <span className="gg-chip gg-chip--amber">
-                    {m.status === "sent" || !m.status ? t("enterprise.authorities.sent") : m.status}
-                  </span>
-                </div>
-                <p className="mt-0.5 text-[11px] text-text-muted">
-                  {t("enterprise.authorities.to", { name: m.authority_name || m.authority_id })} •{" "}
-                  {m.created_at ? new Date(m.created_at).toLocaleString(LOCALES[language]) : ""}
-                </p>
-                <p className="mt-2 whitespace-pre-line text-text-secondary">{m.body}</p>
-              </div>
-            ))
+                <span className={`block text-xs font-semibold ${active ? "text-accent-amber" : "text-text-primary"}`}>
+                  {t(`enterprise.authorities.templates.${id}.label`)}
+                </span>
+                <span className="mt-0.5 block text-[11px] text-text-muted">
+                  {t(`enterprise.authorities.templates.${id}.recipient`)}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {language !== "ro" ? (
+            <span className="gg-chip">{t("enterprise.authorities.romanianBadge")}</span>
+          ) : (
+            <span />
+          )}
+          {isEdited && (
+            <button
+              type="button"
+              onClick={() =>
+                setEdited((prev) => {
+                  const next = { ...prev };
+                  delete next[templateId];
+                  return next;
+                })
+              }
+              className="text-[11px] font-medium text-text-muted underline-offset-2 transition hover:text-text-primary hover:underline"
+            >
+              {t("enterprise.authorities.regenerate")}
+            </button>
           )}
         </div>
+
+        <textarea
+          value={text}
+          onChange={(e) => setEdited((prev) => ({ ...prev, [templateId]: e.target.value }))}
+          rows={22}
+          spellCheck={false}
+          lang="ro"
+          aria-label={t(`enterprise.authorities.templates.${templateId}.label`)}
+          className="w-full resize-y rounded border border-border-subtle bg-surface-base px-3 py-3 font-mono text-[11px] leading-relaxed text-text-primary focus:border-accent-amber focus:outline-none"
+        />
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleCopy}
+            className="rounded-lg border border-accent-amber bg-surface-elevated px-4 py-2 text-xs font-bold text-accent-amber transition hover:bg-accent-amber hover:text-slate-950"
+          >
+            {copied ? t("enterprise.authorities.copied") : t("enterprise.authorities.copy")}
+          </button>
+          <button
+            type="button"
+            onClick={handleDownload}
+            className="rounded-lg border border-border-subtle bg-surface-base px-4 py-2 text-xs font-medium text-text-secondary transition hover:text-text-primary"
+          >
+            {t("enterprise.authorities.download")}
+          </button>
+          <span className="sr-only" aria-live="polite">
+            {copied ? t("enterprise.authorities.copied") : ""}
+          </span>
+        </div>
+      </div>
+
+      <div className="space-y-4 rounded-lg border border-border-subtle bg-surface-elevated p-4">
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
+          {t("enterprise.authorities.guideTitle")}
+        </h3>
+
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+            {t("enterprise.authorities.docsTitle")}
+          </p>
+          <ul className="mt-2 space-y-1.5 text-xs">
+            {Array.isArray(docs) &&
+              docs.map((d) => (
+                <li key={d} className="flex items-start gap-2">
+                  <span className="text-accent-amber">□</span>
+                  <span className="text-text-secondary">{d}</span>
+                </li>
+              ))}
+          </ul>
+        </div>
+
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+            {t("enterprise.authorities.channelsTitle")}
+          </p>
+          <ul className="mt-2 space-y-2 text-xs">
+            {Array.isArray(channels) &&
+              channels.map((c) => (
+                <li key={c.name} className="rounded border border-border-subtle bg-surface-base p-2">
+                  {c.url ? (
+                    <a
+                      href={c.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold text-accent-amber hover:underline"
+                    >
+                      {c.name} ↗
+                    </a>
+                  ) : (
+                    <span className="font-semibold text-text-primary">{c.name}</span>
+                  )}
+                  <span className="mt-0.5 block text-[11px] text-text-muted">{c.note}</span>
+                </li>
+              ))}
+          </ul>
+        </div>
+
+        <p className="text-[11px] text-text-muted">
+          {t(`enterprise.authorities.guide.${templateId}.timeline`)}
+        </p>
+        <p className="border-t border-border-subtle pt-3 text-[11px] italic text-text-muted">
+          {t("enterprise.authorities.disclaimer")}
+        </p>
       </div>
     </div>
   );
