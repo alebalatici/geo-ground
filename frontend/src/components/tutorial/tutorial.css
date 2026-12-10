@@ -7,7 +7,7 @@
 .gg-tour {
   position: fixed;
   inset: 0;
-  z-index: 2000; /* above the sticky navbar (50) and Leaflet controls (1000) */
+  z-index: 2100; /* above the navbar (50), Leaflet controls (1000) and the boot splash (2000) */
   pointer-events: none; /* the page stays usable; only the card takes clicks */
   animation: gg-tour-fade-in 0.45s ease 0.25s both;
 }

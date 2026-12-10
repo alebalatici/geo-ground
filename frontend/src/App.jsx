@@ -160,7 +160,7 @@ function DashboardPage() {
       <footer className="gg-footnote">
         <p className="gg-footnote__text">{t("academicFooter.text")}</p>
       </footer>
-      {tutorial.on && !loadingSites && (
+      {tutorial.on && (
         <TutorialOverlay
           key={viewMode}
           tier={viewMode}
