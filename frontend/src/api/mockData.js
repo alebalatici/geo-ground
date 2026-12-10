@@ -44,7 +44,7 @@ export const MOCK_SITES = [
     alerts: [
       {
         id: "al-1",
-        title: "Early Ground Clearing Detected",
+        signal_type: "LAND_CLEARING",
         confirmed_by_radar: true,
         duration_months: 4,
         winter_uncertain: false,
@@ -75,7 +75,7 @@ export const MOCK_SITES = [
     alerts: [
       {
         id: "al-2",
-        title: "Structural Expansion Detected (SAR Backscatter Surge)",
+        signal_type: "STRUCTURAL_EXPANSION",
         confirmed_by_radar: true,
         duration_months: 6,
         winter_uncertain: false,
@@ -128,7 +128,7 @@ export const MOCK_SITES = [
     alerts: [
       {
         id: "al-3",
-        title: "Active Land Conversion & Structural Buildup",
+        signal_type: "CONVERSION_ACTIVE",
         confirmed_by_radar: true,
         duration_months: 5,
         winter_uncertain: false,
@@ -165,12 +165,6 @@ export const MOCK_SITES = [
     }),
   },
 ];
-
-export const MOCK_AI_SUMMARY = {
-  summary:
-    "Sustained vegetation drop (NDVI) paired with higher SAR backscatter over 4 months indicates ground preparation rather than seasonal field rotation.",
-  is_estimate: false,
-};
 
 // Răspuns mock în același format ca ExecutiveSummaryResponse din backend.
 export function buildMockExecutiveSummary(siteId, language = "en") {

@@ -26,12 +26,12 @@ import {
   FIRST_YEAR,
   LAST_YEAR,
   NDVI_CLEARING,
-  S2_FIRST_YEAR,
   SAR_BUILT_DB,
   SAR_FIRST_YEAR,
   buildYearlySeries,
   chartDomains,
   deltaTo,
+  firstSentinel2Year,
   firstWith,
   readLst,
   readNdvi,
@@ -97,12 +97,15 @@ function NoDataBadge({ viewBox, text }) {
   const { x, y, width, height } = viewBox;
   const w = Math.min(width - 12, text.length * 5.6 + 20);
   if (w < 60) return null;
+  // Narrow (phone) charts have no room for readable text; the legend explains the hatching.
+  const fontSize = Math.min(10, ((w - 12) / text.length) * 1.9);
+  if (fontSize < 8) return null;
   const cx = x + width / 2;
   const cy = y + height / 2;
   return (
     <g pointerEvents="none">
       <rect x={cx - w / 2} y={cy - 11} width={w} height={22} rx={11} fill="var(--bg-surface-elevated)" stroke="var(--border-subtle)" />
-      <text x={cx} y={cy + 3.5} textAnchor="middle" fontSize={10} fontWeight={600} fill="var(--text-secondary)">
+      <text x={cx} y={cy + 3.5} textAnchor="middle" fontSize={fontSize} fontWeight={600} fill="var(--text-secondary)">
         {text}
       </text>
     </g>
@@ -247,6 +250,7 @@ export default function ChartsTab({ site, activeYear, insights = null }) {
   const sarD = deltaTo(rows, "sar", year);
   const priceD = deltaTo(rows, "price", year);
   const lstD = deltaTo(rows, "lst", year);
+  const s2Year = firstSentinel2Year(rows);
   const hasPrice = Boolean(firstWith(rows, "price"));
   const lstValues = rows.map((r) => r.lst).filter(isNum).slice(0, 5);
   const baselineLst = lstValues.length ? lstValues.reduce((a, b) => a + b, 0) / lstValues.length : null;
@@ -369,7 +373,7 @@ export default function ChartsTab({ site, activeYear, insights = null }) {
         />
         {tooltip}
         {hasPrice && series(Area, "price", "price", { name: t("enterprise.charts.series.price") })}
-        {series(Line, "sar", "sar", { name: "SAR VV (dB)" })}
+        {series(Line, "sar", "sar", { name: "SAR VV (dB)", connectNulls: true })}
         {focusLine("sar")}
       </ComposedChart>
     );
@@ -388,13 +392,15 @@ export default function ChartsTab({ site, activeYear, insights = null }) {
           strokeOpacity={0.85}
           label={{ value: t("enterprise.charts.thresholdNdvi"), position: "insideBottomLeft", fontSize: 10, fill: "var(--status-red)" }}
         />
-        <ReferenceLine
-          yAxisId="ndvi"
-          x={S2_FIRST_YEAR - 0.5}
-          stroke="var(--text-muted)"
-          strokeDasharray="2 3"
-          label={<TagLabel text="Landsat 30 m → Sentinel-2 10 m" />}
-        />
+        {s2Year && (
+          <ReferenceLine
+            yAxisId="ndvi"
+            x={s2Year - 0.5}
+            stroke="var(--text-muted)"
+            strokeDasharray="2 3"
+            label={<TagLabel text="Landsat 30 m → Sentinel-2 10 m" align={s2Year > 2013 ? "end" : "start"} />}
+          />
+        )}
         {tooltip}
         {series(Area, "ndvi", "ndvi", { name: "NDVI", baseValue: domains.ndvi.domain[0], connectNulls: true })}
         {focusLine("ndvi")}
@@ -630,7 +636,9 @@ export default function ChartsTab({ site, activeYear, insights = null }) {
         <p className="gg-charts__hint">{t("enterprise.charts.keyboardHint")}</p>
       </section>
 
-      <p className="text-[11px] text-text-muted">{t("enterprise.charts.source", { source: state.source })}</p>
+      <p className="text-[11px] text-text-muted">{t("enterprise.charts.source", {
+        source: t(`enterprise.charts.sources.${state.source === "api" || state.source === "mock" ? state.source : "none"}`),
+      })}</p>
     </div>
   );
 }

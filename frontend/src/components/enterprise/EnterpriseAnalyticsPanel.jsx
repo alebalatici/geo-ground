@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { ringToLatLngs, formatAreaM2 } from "../../utils/geo";
+import { formatAreaM2 } from "../../utils/geo";
+import { severityLabel } from "../../utils/signalLabels.js";
 import { fetchLandRegistry } from "../../api/enterpriseApi.js";
 import { fetchParcelInsights } from "../../api/endpoints.js";
 import ChartsTab from "./ChartsTab.jsx";
@@ -168,7 +169,6 @@ export default function EnterpriseAnalyticsPanel({
     );
   }
 
-  const polygonLatLngs = site.polygon ? ringToLatLngs(site.polygon) : [];
   const rawCoords = Array.isArray(site.polygon) ? site.polygon : [];
   const mapSites = Array.isArray(sites) && sites.length > 0 ? sites : [site];
 
@@ -203,7 +203,7 @@ export default function EnterpriseAnalyticsPanel({
           insights={parcelInsights}
           insightsLoading={insightsLoading}
           feasibility={feasibility}
-          polygonCount={polygonLatLngs.length}
+          polygonCount={Math.max(rawCoords.length - 1, 0)}
           rawCoords={rawCoords}
           onOpenLand={() => selectTab("land")}
         />
@@ -483,11 +483,11 @@ function OverviewTab({ site, registry, registryLoading, insights, insightsLoadin
         <div className="gg-card gg-card--subtle">
           <h3 className="gg-card__title">{t("enterprise.overview.telemetrySummary")}</h3>
           <div className="gg-rows">
-            <div className="gg-row"><span>{t("enterprise.overview.totalArea")}</span><span>{formatAreaM2(site.area_m2)}</span></div>
+            <div className="gg-row"><span>{t("enterprise.overview.totalArea")}</span><span>{formatAreaM2(areaM2)}</span></div>
             <div className="gg-row">
               <MetricTooltip metric="signal">{t("enterprise.overview.signalStatus")}</MetricTooltip>
               <span className={`gg-chip ${site.status === "amber" ? "gg-chip--amber" : "gg-chip--green"}`}>
-                {site.status?.toUpperCase() || "STABLE"}
+                {severityLabel(t, site.status || "green")}
               </span>
             </div>
             <div className="gg-row"><span>{t("enterprise.overview.ownership")}</span><span>{registryLoading ? "…" : registry?.ownership?.type ? t(`enterprise.ownershipShort.${registry.ownership.type}`) : t("common.unknown")}</span></div>
@@ -523,7 +523,7 @@ function OverviewTab({ site, registry, registryLoading, insights, insightsLoadin
                 </tr>
               </thead>
               <tbody>
-                {rawCoords.map(([lon, lat], idx) => (
+                {rawCoords.slice(0, -1).map(([lon, lat], idx) => (
                   <tr key={idx}>
                     <td>#{idx + 1}</td>
                     <td>{Number(lon).toFixed(5)}</td>

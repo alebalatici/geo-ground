@@ -23,7 +23,7 @@ const HEX_COLOR = /^#[0-9a-f]{6}$/i;
  * backend from the polygon), then saves it and loads its satellite data.
  */
 export default function NewSiteForm({ points, onSaved, onCancel }) {
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const [name, setName] = useState("");
   const [color, setColor] = useState(DEFAULT_SITE_COLOR);
   const [saving, setSaving] = useState(false);
@@ -46,7 +46,9 @@ export default function NewSiteForm({ points, onSaved, onCancel }) {
       });
       onSaved(site);
     } catch (err) {
-      setError(err.message);
+      // The backend's own explanation is English, so it is only added in the English UI.
+      const message = t(`newSite.errors.${err.code || "failed"}`);
+      setError(language === "en" && err.detail ? `${message} (${err.detail})` : message);
       setSaving(false);
     }
   };

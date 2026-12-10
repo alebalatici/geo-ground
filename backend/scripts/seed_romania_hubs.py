@@ -57,8 +57,7 @@ ROMANIA_DEMO_HUBS: list[dict[str, Any]] = [
     {
         "name": "Tetarom III Industrial & Logistics Corridor (Jucu)",
         "city": "Cluj-Napoca",
-        "category": _resolve_category(["INDUSTRIAL", "LOGISTICS", "COMMERCIAL"]),
-        "area_hectares": 18.4,
+        "category": _resolve_category(["INDUSTRIAL"]),
         "geometry": _box_polygon(23.7810, 46.8420, 23.7865, 46.8460),
         "profile": "STRUCTURAL_EXPANSION",
         "metadata": {"sector": "Industrial & Logistics", "est_eur_sqm": 85},
@@ -66,8 +65,7 @@ ROMANIA_DEMO_HUBS: list[dict[str, Any]] = [
     {
         "name": "Lomb / Cluj Innovation Park North Expansion",
         "city": "Cluj-Napoca",
-        "category": _resolve_category(["COMMERCIAL", "MIXED_USE", "TECH_CAMPUS", "INDUSTRIAL"]),
-        "area_hectares": 14.2,
+        "category": _resolve_category(["OFFICE_HUB"]),
         "geometry": _box_polygon(23.5650, 46.8100, 23.5698, 46.8135),
         "profile": "CONVERSION_ACTIVE",
         "metadata": {"sector": "Mixed-Use & Tech Campus", "est_eur_sqm": 140},
@@ -75,8 +73,7 @@ ROMANIA_DEMO_HUBS: list[dict[str, Any]] = [
     {
         "name": "Florești West Retail & Warehousing Zone",
         "city": "Cluj-Napoca",
-        "category": _resolve_category(["RETAIL", "COMMERCIAL", "LOGISTICS"]),
-        "area_hectares": 9.6,
+        "category": _resolve_category(["RETAIL_PARK"]),
         "geometry": _box_polygon(23.4820, 46.7445, 23.4862, 46.7475),
         "profile": "LAND_CLEARING",
         "metadata": {"sector": "Retail Park", "est_eur_sqm": 115},
@@ -84,8 +81,7 @@ ROMANIA_DEMO_HUBS: list[dict[str, Any]] = [
     {
         "name": "Pipera Nord Commercial & Logistics Hub",
         "city": "Bucharest",
-        "category": _resolve_category(["COMMERCIAL", "LOGISTICS", "RETAIL"]),
-        "area_hectares": 12.8,
+        "category": _resolve_category(["RETAIL_PARK"]),
         "geometry": _box_polygon(26.1190, 44.5005, 26.1238, 44.5038),
         "profile": "CONVERSION_ACTIVE",
         "metadata": {"sector": "Commercial & Retail", "est_eur_sqm": 260},
@@ -93,8 +89,7 @@ ROMANIA_DEMO_HUBS: list[dict[str, Any]] = [
     {
         "name": "A1 West Logistics Park (Chiajna Corridor)",
         "city": "Bucharest",
-        "category": _resolve_category(["LOGISTICS", "INDUSTRIAL", "COMMERCIAL"]),
-        "area_hectares": 21.5,
+        "category": _resolve_category(["LOGISTICS"]),
         "geometry": _box_polygon(25.9510, 44.4530, 25.9570, 44.4570),
         "profile": "BASELINE_STABLE",
         "metadata": {"sector": "Industrial & Logistics", "est_eur_sqm": 110},
@@ -102,8 +97,7 @@ ROMANIA_DEMO_HUBS: list[dict[str, Any]] = [
     {
         "name": "Dumbrăvița / Giarmata Airport Logistics Hub",
         "city": "Timișoara",
-        "category": _resolve_category(["LOGISTICS", "INDUSTRIAL", "COMMERCIAL"]),
-        "area_hectares": 16.7,
+        "category": _resolve_category(["LOGISTICS"]),
         "geometry": _box_polygon(21.2720, 45.8030, 21.2772, 45.8068),
         "profile": "STRUCTURAL_EXPANSION",
         "metadata": {"sector": "Industrial & Logistics", "est_eur_sqm": 78},
@@ -111,13 +105,16 @@ ROMANIA_DEMO_HUBS: list[dict[str, Any]] = [
     {
         "name": "Calea Șagului South Retail & Distribution Park",
         "city": "Timișoara",
-        "category": _resolve_category(["RETAIL", "COMMERCIAL", "LOGISTICS"]),
-        "area_hectares": 11.3,
+        "category": _resolve_category(["RETAIL_PARK"]),
         "geometry": _box_polygon(21.1920, 45.7105, 21.1965, 45.7138),
         "profile": "BASELINE_STABLE",
         "metadata": {"sector": "Retail Park", "est_eur_sqm": 95},
     },
 ]
+
+# Areas are measured from the polygons, so they always match the map and the valuation.
+for _hub in ROMANIA_DEMO_HUBS:
+    _hub["area_hectares"] = validate_romania_polygon(_hub["geometry"]["coordinates"])["area_hectares"]
 
 
 def build_calibrated_archive(profile: str) -> tuple[list[dict[str, Any]], dict[str, Any]]:
@@ -287,22 +284,30 @@ def seed_romania_hubs(
         created_count = 0
 
         existing_sites = repo.list_sites()
-        existing_names = {s.name for s in existing_sites}
+        existing_by_name = {s.name: s for s in existing_sites}
 
         for hub in hubs:
-            if hub["name"] in existing_names:
+            polygon_coords = hub["geometry"]["coordinates"]
+            validate_romania_polygon(polygon_coords)
+            area_hectares = hub["area_hectares"]
+
+            existing = existing_by_name.get(hub["name"])
+            if existing is not None:
+                # Older seeds stored hand-typed areas that did not match the polygon.
+                if abs(existing.area_hectares - area_hectares) > 0.005:
+                    existing.area_hectares = area_hectares
+                    db.commit()
+                    logger.info("Corrected the area of %s to %.2f ha.", hub["name"], area_hectares)
                 logger.info("Skipping existing hub: %s", hub["name"])
                 continue
 
             created_count += 1
-            polygon_coords = hub["geometry"]["coordinates"]
-            validate_romania_polygon(polygon_coords)
 
             site = repo.create_site(
                 name=hub["name"],
                 city=hub["city"],
                 category=hub["category"],
-                area_hectares=hub["area_hectares"],
+                area_hectares=area_hectares,
                 geojson_boundary=hub["geometry"],
                 # default_seed + session_id=None mark the official parcels: the startup purge
                 # (app/services/site_cleanup.py) never removes them.

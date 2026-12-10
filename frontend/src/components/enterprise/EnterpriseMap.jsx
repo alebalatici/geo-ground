@@ -15,6 +15,7 @@ import { MapController } from "../MapPanel.jsx";
 import MapScrollGuard from "../map/MapScrollGuard.jsx";
 import LayerPickerToggle from "../map/LayerPickerToggle.jsx";
 import { ringToLatLngs } from "../../utils/geo";
+import { severityLabel } from "../../utils/signalLabels.js";
 import { fetchLandRegistry } from "../../api/enterpriseApi.js";
 import { fetchParcelInsights, fetchSiteTimeline } from "../../api/endpoints.js";
 import { useLanguage } from "../../context/LanguageContext.jsx";
@@ -485,7 +486,7 @@ export default function EnterpriseMap({
                     <div className="text-slate-900">
                       <p className="font-semibold">{site.name}</p>
                       <p className="text-xs">{t("enterprise.map.popupQuality", { value: t(`enterprise.quality.${site.quality}`) })}</p>
-                      <p className="text-xs">{t("enterprise.map.popupSignal", { value: site.status })}</p>
+                      <p className="text-xs">{t("enterprise.map.popupSignal", { value: severityLabel(t, site.status || "green") })}</p>
                     </div>
                   </Popup>
                 )}

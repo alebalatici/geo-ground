@@ -40,11 +40,11 @@ export default function AlertsPanel({ site, loading }) {
         ) : (
           alerts.map((alert) => (
             <div
-              key={alert.id || alert.title}
+              key={alert.id}
               className="rounded-lg border border-border-subtle bg-surface-elevated p-3 text-xs"
             >
               <div className="flex items-center justify-between gap-2">
-                <p className="font-semibold text-amber-400">{alert.title}</p>
+                <p className="font-semibold text-amber-400">{t(`alertTitles.${alert.signal_type}`)}</p>
                 <span className="rounded border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 font-mono text-[10px] text-amber-300">
                   {alert.status || "ALERT"}
                 </span>

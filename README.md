@@ -1,188 +1,325 @@
-# 🌍 GeoGround
+# GeoGround
 
-## 1. Vision & Product Overview (B2B SaaS)
+**Satellite intelligence for land and real estate decisions in Romania.**
 
-GeoGround is a Commercial Real Estate & Retail Site Intelligence platform. We process raw satellite data (optical, radar, thermal) to provide institutional investment funds (REITs), real estate agents, and land buyers with early-warning economic signals. The platform detects land clearing, construction activity, and urban expansion months before public permits are filed.
+GeoGround tells you what is physically happening on a parcel: whether vegetation is being cleared, whether something is being built, how the land has changed since 2000, what it is roughly worth and how ready it is for a building permit. It combines radar, optical and thermal satellite data with OpenStreetMap and turns the result into plain-language answers, in English and Romanian.
 
-**Current Scope (4-Week MVP):**
-- Data processing and demonstrations limited exclusively to Romania (focusing on major hubs like Cluj-Napoca, Bucharest, and Timișoara) for speed, efficiency, and real-world ground-truth validation.
-- Web platform only (Desktop/Browser). Mobile applications (React Native) are planned for the future roadmap.
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![PostGIS](https://img.shields.io/badge/PostgreSQL%2016-PostGIS%203.4-4169E1?logo=postgresql&logoColor=white)
 
----
+## Contents
 
-## 2. Tech Stack
+- [What it does](#what-it-does)
+- [Satellite data and methodology](#satellite-data-and-methodology)
+- [Executive and Enterprise](#executive-and-enterprise)
+- [Architecture](#architecture)
+- [Local setup](#local-setup)
+- [Environment variables](#environment-variables)
+- [API reference](#api-reference)
+- [Scope and limitations](#scope-and-limitations)
+- [Attribution and context](#attribution-and-context)
 
-- **Backend:** Python 3.11+ with FastAPI.
-- **Geospatial Data Processing:** Google Earth Engine (GEE) via Python API. Raw terabytes of imagery are not downloaded locally; cloud masking and raster math (NDVI, SAR, LST) execute directly on Google servers.
-- **Satellites Utilized:**
-  - **Sentinel-2 (`COPERNICUS/S2_SR_HARMONIZED`):** Optical vegetation health (NDVI) with `SCL` scene-level cloud/shadow masking at 10m resolution.
-  - **Sentinel-1 (`COPERNICUS/S1_GRD`):** All-weather C-band SAR radar backscatter (`VV` & `VH` in dB) for structural/construction activity detection.
-  - **Landsat 7 / 8 / 9 (`C02/T1_L2`):** Harmonized historical archives (2000–present) for long-term NDVI trends and Land Surface Temperature (`LST_C` in °C).
-- **Database:** PostgreSQL 16 with the PostGIS 3.4 extension (`SQLAlchemy 2.0` + `GeoAlchemy2`) for managing site polygons (`EPSG:4326`), historical telemetry snapshots, and early-warning alerts.
-- **Frontend:** React.js (built with Vite), Tailwind CSS, interactive maps via Leaflet, and charts powered by Recharts.
-- **AI Integration:** Multi-provider free-tier LLM gateway combining **Groq (`llama-3.3-70b-versatile`)** for sub-second conversational inference and **Google Gemini (`gemini-3.8-flash` / `gemini-3.5-flash-lite`)** as secondary cascade fallback. Strictly used to translate raw mathematical telemetry (e.g., *"NDVI dropped by 60% while SAR VV spiked by +3.4 dB"*) into plain-language, scientifically grounded real estate insights. No custom model training or fine-tuning is performed.
+## What it does
 
----
+| Need | What GeoGround provides |
+| --- | --- |
+| **Spot construction early** | An alert engine compares recent vegetation (NDVI) and radar (SAR) readings with the parcel's own baseline and flags clearing, new structures or both. |
+| **See the full history** | A 2000–2026 timeline for every parcel, with vegetation, surface temperature and, from Sentinel-1 onwards, radar. |
+| **Estimate land value** | A transparent EUR and RON benchmark per m², adjusted for city, year, parcel size and public transport access. |
+| **Check permit readiness** | A rule-based feasibility score for Romanian urbanism requirements, plus pre-filled official request drafts. |
+| **Understand the signals** | An AI brief and a site chat that answer from the parcel's measured data, with guardrails against invented prices, owners, permits and figures. |
 
-## 3. Core Platform Features
+You can use the seven built-in Romanian sites or draw your own parcel anywhere in Romania.
 
-1. **Role-Based Access Control (RBAC / View Switcher):**
-   - **Executive View:** Clean, minimalist dashboard designed for investors and agents. Focuses on maps, timeline sliders, color-coded status alerts (Green/Amber), and high-level business intelligence.
-   - **Enterprise Analytics:** Bloomberg-terminal style dashboard for Data Science and GIS teams. Includes multispectral correlation charts (NDVI vs. SAR), raw coordinate logs, custom polygons, and CSV data exports.
-2. **Timeline Slider (2000 – Present):** Correlating historical satellite imagery with local real estate market evolution.
-3. **Persistent AI Real Estate Advisor:** A sidebar chat window anchored to the interface, translating satellite indices into practical ground insights tailored to the user's goal (homebuyer, investor, or real estate agent).
+## Satellite data and methodology
 
----
+All imagery is processed in [Google Earth Engine](https://earthengine.google.com/). Only the resulting per-parcel statistics and map tiles reach the app.
 
-## 4. UI/UX Design Guidelines
+| Source | Earth Engine collection | Used for | Resolution | Period in the app |
+| --- | --- | --- | --- | --- |
+| **Sentinel-1** (ESA Copernicus) | `COPERNICUS/S1_GRD` | C-band SAR backscatter, VV and VH, in dB | 10 m | Map layer from 2015 |
+| **Sentinel-2** (ESA Copernicus) | `COPERNICUS/S2_SR_HARMONIZED` | NDVI, true color | 10 m | NDVI map layer from 2017 |
+| **Landsat 7, 8, 9** (NASA/USGS) | `LANDSAT/{LE07,LC08,LC09}/C02/T1_L2` | NDVI, land surface temperature (LST) | 30 m | Summer composites, 2000–2026 |
+| **OpenStreetMap** | Overpass API, Nominatim | Transit stops and lines, county and locality | – | Current |
 
-- **Aesthetic:** "Architectural Dark Mode".
-- **Color Palette:** Sober, institutional backgrounds (charcoal, slate shades) combined with engineering accents like copper/amber and muted blues. No neon or cyberpunk glows. The design must project precision, safety, and professional architectural planning.
+### Signals
 
----
+- **NDVI** is `(B8 − B4) / (B8 + B4)` on Sentinel-2. Scenes have under 30% cloud cover, and clouds and shadows are removed with the scene classification (SCL) mask. A sharp drop means vegetation was removed.
+- **SAR VV / VH** comes from descending Sentinel-1 IW passes. Values are averaged in linear power, then converted to dB. A sustained rise means new hard surfaces or structures. Radar works through clouds and at night.
+- **LST** comes from the Landsat thermal band, in °C. Each year is a June–August median composite with `QA_PIXEL` cloud masking.
 
-## 5. Development Rules
+### Change detection
 
-1. Generate modular, production-ready code with strict layered separation of concerns (`api/` → `services/` → `repositories/` + `integrations/` → `models/`).
-2. Stick strictly to the defined tech stack.
-3. Every backend feature must be accompanied by automated unit and integration tests (`unittest`).
-4. Keep the frontend clean, professional, B2B, and built with responsive Flex/Grid layouts.
+The alert engine (`backend/app/services/alert_engine.py`) splits observations into a 70% baseline and a 30% recent window.
 
----
+| Signal | Meaning | Severity |
+| --- | --- | --- |
+| `BASELINE_STABLE` | No meaningful change | Green |
+| `CHANGE_PENDING` | A change that has not lasted long enough yet | Green |
+| `LAND_CLEARING` | NDVI fell by 35% or more, not confirmed by radar | Green |
+| `STRUCTURAL_EXPANSION` | Radar rose by at least 2.5 dB (VV) or 2.0 dB (VH) | Amber |
+| `CONVERSION_ACTIVE` | Vegetation loss and radar rise together | Amber |
 
-## 6. Current Project Status & Roadmap
+A change must persist for at least 90 days. Confidence is multiplied by 0.8 in winter (December–February), when vegetation is naturally low.
 
-### Completed (Backend — Core, EO Pipeline, Spatial DB & Alert Engine)
+### Land value benchmark
 
-- **FastAPI Core (`app/main.py`, `app/core/config.py`):** Environment-driven configuration (`pydantic-settings`), CORS middleware, lifespan initialization (`init_db()`), and live `/health` GEE diagnostic endpoint.
-- **Google Earth Engine Integration (`app/integrations/gee/`):**
-  - `client.py`: Service Account and local CLI authentication + live server connectivity check.
-  - `sentinel2.py`: Optical NDVI time-series extraction with `SCL` cloud/shadow masking (10m scale).
-  - `sentinel1.py`: All-weather C-band SAR (`VV`/`VH` backscatter in dB) time-series extraction (10m scale).
-  - `landsat.py`: Harmonized 2000–present summer composite pipeline combining Landsat 7, 8, and 9 (`NDVI` + thermal `LST_C` at 30m scale).
-  - `validator.py`: GeoJSON polygon validation (ring closure, `[lon, lat]` order check, Romania geographic bounds, and area cap protection).
-  - `aggregator.py`: Unified facade (`fetch_full_site_telemetry`) orchestrating validation and multi-sensor extraction.
-- **Spatial Database & Persistence (`docker-compose.yml`, `app/db/session.py`, `app/models/`, `app/repositories/`):**
-  - Containerized PostgreSQL 16 + PostGIS 3.4 instance (`docker-compose.yml`) with environment-driven credentials (`.env` / `.env.example`).
-  - SQLAlchemy 2.0 session management (`app/db/session.py`) with connection pooling, `get_db` dependency injection, and automated `CREATE EXTENSION IF NOT EXISTS postgis` initialization.
-  - GeoAlchemy2 ORM models (`MonitoredSite`, `SatelliteSnapshot`, `SiteAlert`) with `EPSG:4326` polygon geometries, unique sensor/date constraints, and GeoJSON ↔ WKT/WKB conversion helpers (`geometry_utils.py`).
-  - `SiteRepository` (`app/repositories/site_repository.py`) encapsulating spatial CRUD operations, idempotent snapshot upserts, and alert queries.
-- **Data Access / Repository Layer (`app/repositories/site_repository.py`):**
-  - Dedicated `SiteRepository` isolating SQLAlchemy/PostGIS queries from business logic and HTTP routes.
-  - Supports spatial parcel creation (`create_site`), city-filtered listing with eager-loaded alerts (`list_sites`, `get_site_by_id`), idempotent PostgreSQL `ON CONFLICT DO UPDATE` upserts for satellite time-series (`upsert_snapshots`), date/sensor-filtered telemetry queries (`get_snapshots_for_site`), and alert persistence (`save_alert`, `get_latest_alert`).
-- **Business Logic & Alert Engine (`app/services/alert_engine.py`):**
-  - Multi-sensor correlation engine comparing historical baseline vs. recent observation windows across optical NDVI drops and SAR (`VV`/`VH`) double-bounce backscatter spikes.
-  - Deterministic signal classification (`BASELINE_STABLE`, `LAND_CLEARING`, `STRUCTURAL_EXPANSION`, `CONVERSION_ACTIVE`), `GREEN` / `AMBER` severity assignment, and cloud-quality-weighted confidence scoring.
-- **Test Suite (`tests/`):** Comprehensive unit (mocked) and live integration tests (`unittest`) covering API health, GEE connectivity, GeoJSON polygon validation, all three satellite pipelines, PostGIS persistence (`test_spatial_models.py`), repository query/transaction flows (`test_site_repository.py`), anomaly alert thresholds (`test_alert_engine.py`), multi-provider LLM prompt grounding & offline failover (`test_llm_integration.py`), intelligence service orchestration (`test_intelligence_service.py`), REST API v1 endpoints & CSV streaming (`test_api_v1.py`), and Romanian hub seeding idempotency (`test_seed_romania_hubs.py`).
-- **Multi-Provider LLM Executive & Assistant Integration (`app/integrations/llm/`, `app/schemas/intelligence.py`, `app/services/intelligence_service.py`):**
-  - `app/schemas/intelligence.py`: Pydantic v2 data contracts (`TelemetryContextPayload`, `ExecutiveSummaryResponse`, `SiteChatRequest`, `SiteChatResponse`, `ChatTurn`) structuring normalized sensor telemetry and multi-turn chat payloads.
-  - `app/integrations/llm/prompts.py`: Strict anti-hallucination system prompts (`SYSTEM_PROMPT_EXECUTIVE`, `SYSTEM_PROMPT_ASSISTANT`) and deterministic telemetry serializers (`format_telemetry_context`) translating verified NDVI, SAR (`VV`/`VH`), and thermal (`LST_C`) metrics into accessible real estate insights tailored to buyers, agents, and developers.
-  - `app/integrations/llm/client.py`: Multi-provider `GeminiClient` gateway orchestrating **Groq** (`groq` SDK, `llama-3.3-70b-versatile`) as primary low-latency inference engine with automatic cascade fallback to **Google Gemini** (`google-genai` SDK, `gemini-3.8-flash` / `gemini-3.5-flash-lite`) and a deterministic rule-based offline safety net.
-  - `app/services/intelligence_service.py`: `IntelligenceService` orchestrating `SiteRepository` spatial records, latest `SiteAlert` classifications, and 2000–present archive summaries with the LLM gateway to produce investor executive briefs and timeline-aware assistant responses.
-- **REST API v1 & Seeding (`app/api/v1/`, `app/schemas/site.py`, `app/services/site_service.py`, `scripts/`):**
-  - `app/schemas/site.py`: Pydantic v2 contracts (`GeoJSONPolygon`, `SiteCreateRequest`, `SiteListItemResponse`, `SiteDetailResponse`, `SiteTimelineResponse`, `SpectralCorrelationResponse`, `AlertSummarySchema`) defining the HTTP API surface.
-  - `app/services/site_service.py`: `SiteService` orchestrating custom Romania polygon validation & PostGIS ingestion, 2000–present chronological timeline queries, monthly-bucketed optical NDVI vs. SAR `VV`/`VH` Pearson correlation analytics, and streaming CSV telemetry exports.
-  - `app/api/v1/` (`router.py`, `dependencies.py`, `endpoints/sites.py`, `endpoints/intelligence.py`, mounted in `app/main.py`): Versioned FastAPI routers exposing parcel CRUD (`GET/POST /api/v1/sites`, `GET /api/v1/sites/{site_id}`), historical timelines (`/timeline`), multispectral correlations (`/correlations`), CSV downloads (`/export/csv`), AI executive briefs (`/executive-summary`), and contextual site chat (`/chat`).
-  - `scripts/seed_romania_hubs.py`: Idempotent PostGIS seeder pre-populating 7 real Romanian commercial/logistics hubs across Cluj-Napoca, Bucharest, and Timișoara with calibrated 2000–2026 multi-sensor archives and anomaly alerts (plus optional `--live-gee` ingestion mode).
+```text
+price per m² = 2026 city benchmark × year index × size factor × connectivity factor
+```
 
----
+The connectivity score (0–100) uses OpenStreetMap stops within 1,200 m: proximity (35 points), density (30), transport modes (20) and lines (15). Amounts in RON use a fixed rate of 1 EUR = 4.97 RON. The result is a screening estimate, not an appraisal.
 
-## 🚀 Getting Started (Local Development Setup)
+### Permit feasibility
 
-Follow the steps below to set up and run the **GeoGround** backend locally.
+Four checks are worth 25% each: private ownership, zoning that allows construction, no environmental constraints, and infrastructure access (a connectivity score of at least 50). You can enter cadastral and zoning details; they are saved in your browser and update the score.
+
+## Executive and Enterprise
+
+| Feature | Executive | Enterprise |
+| --- | :---: | :---: |
+| Interactive map, parcel selector, custom-colored parcel drawing | ✓ | ✓ |
+| 2000–2026 timeline | ✓ | ✓ |
+| NDVI, SAR and LST map layers | ✓ | ✓ |
+| Historical true-color satellite layer | – | ✓ |
+| AI executive brief and site analyst chat | ✓ | ✓ |
+| Transit, zoning and site details | ✓ | ✓ |
+| Land value benchmark | 2021–2026 | 2000–2026 |
+| Overview KPIs and 1–5 year horizon simulator | Preview | ✓ |
+| Regional map: 50 km comparison and 500 m / 1 km / 2 km probes | Preview | ✓ |
+| Multi-sensor charts, including the NDVI/SAR regime trajectory | Preview | ✓ |
+| Land and permit workspace | Preview | ✓ |
+| Official request drafter (urbanism certificate, land book extract, zoning, utilities) | Preview | ✓ |
+| A4 PDF dossier, CSV and GeoJSON export | Preview | ✓ |
+
+Both views share:
+
+- **English and Romanian**, including AI answers and exports. Official request drafts are always in Romanian.
+- **Tutorial Mode**, a guided tour that is separate for each view and remembers its own state.
+- **Session-isolated parcels.** A parcel you draw is visible only in your browser tab. It is deleted when you close or refresh the tab, and the server removes leftovers older than 24 hours at startup.
+- **Light and dark themes** and responsive layouts.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    UI["React app<br/>Executive · Enterprise"] -->|"REST /api/v1<br/>X-Session-Id"| API["FastAPI"]
+    API --> SVC["Services<br/>alerts · valuation · AI guardrails"]
+    SVC --> DB[("PostgreSQL<br/>+ PostGIS")]
+    SVC --> GEE["Google Earth Engine<br/>Sentinel-1/2 · Landsat"]
+    SVC --> OSM["OpenStreetMap<br/>Overpass · Nominatim"]
+    SVC --> LLM["Groq → Gemini<br/>→ rule-based text"]
+    GEE -.->|map tiles| UI
+```
+
+**When you draw a parcel**, the API validates the polygon, extracts the last 365 days of Sentinel data and the Landsat archive since 2000, stores the snapshots in PostGIS and runs the alert engine. This usually takes under a minute.
+
+**Every external service has a fallback.** Without an AI provider, the brief and chat use rule-based text. If Overpass is unavailable, transit is estimated and labelled as such. If the API cannot be reached, the frontend shows a labelled demo dataset.
+
+The PDF dossier, permit feasibility score and official request drafts are generated in the browser.
+
+### Repository structure
+
+```text
+geo-ground/
+├── docker-compose.yml          PostgreSQL 16 + PostGIS 3.4
+├── .env.example                Backend and database settings template
+├── backend/
+│   ├── app/
+│   │   ├── main.py             App entry point, CORS, startup tasks, health check
+│   │   ├── core/               Settings and bilingual signal labels
+│   │   ├── api/v1/             Routes: sites, intelligence, map layers
+│   │   ├── services/           Alert engine, valuation, insights, AI and guardrails, seeding
+│   │   ├── integrations/
+│   │   │   ├── gee/            Sentinel-1, Sentinel-2, Landsat, map tiles, polygon validation
+│   │   │   ├── osm/            Overpass transit and Nominatim geocoding
+│   │   │   └── llm/            Groq and Gemini client, prompts
+│   │   ├── repositories/       Database access
+│   │   ├── models/             SQLAlchemy and PostGIS models
+│   │   ├── schemas/            Request and response models
+│   │   └── db/                 Engine, session, table creation
+│   ├── data/sites.geojson      The seven built-in sites
+│   ├── scripts/                Seeding and cleanup commands
+│   └── tests/
+└── frontend/
+    ├── src/
+    │   ├── api/                Backend client and demo dataset
+    │   ├── components/
+    │   │   ├── ai/             Executive brief and site analyst
+    │   │   ├── enterprise/     Workspace tabs, charts, permit model, exports
+    │   │   ├── map/            Drawing, satellite layers, fullscreen
+    │   │   └── tutorial/       Tutorial Mode
+    │   ├── features/           Landing page, hero, header, view switching
+    │   ├── i18n/               English and Romanian text
+    │   ├── context/            Language and theme
+    │   └── config/             API, satellite and theme settings
+    ├── vite.config.js
+    └── wrangler.jsonc          Cloudflare static hosting
+```
+
+### Tech stack
+
+| Layer | Technologies |
+| --- | --- |
+| Frontend | React 19, Vite 8, Tailwind CSS 4, React Router 7, Leaflet, Recharts, jsPDF, html2canvas |
+| Backend | Python, FastAPI, Pydantic Settings, SQLAlchemy 2, GeoAlchemy2, Shapely, httpx |
+| Data | PostgreSQL 16, PostGIS 3.4, Google Earth Engine |
+| AI | Groq (primary), Google Gemini (fallback) |
+
+## Local setup
 
 ### Prerequisites
-- **Python 3.11+**
-- **Docker & Docker Compose** (for the PostgreSQL 16 + PostGIS 3.4 spatial database)
-- **Google Earth Engine (GEE)** approved account or the team's Service Account JSON key
-- **LLM API Keys (Free Tier):** [Groq Console](https://console.groq.com/) (primary) and/or [Google AI Studio](https://aistudio.google.com/) (backup)
 
----
+- Python 3.11 or newer
+- Node.js 20.19+ or 22.12+
+- Docker, or your own PostgreSQL with PostGIS
+- A Google Cloud project [registered for Earth Engine](https://developers.google.com/earth-engine/guides/access)
+- Optional: a Groq or Gemini API key
 
-### 1. Clone the Repository & Set Up `.venv`
-
-```bash
-git clone https://github.com/alebalatici/geo-ground
-cd geoground
-
-# Create the Python virtual environment
-python -m venv .venv
-
-# Activate it (Linux / macOS):
-source .venv/bin/activate
-
-# Activate it (Windows PowerShell):
-.venv\Scripts\Activate.ps1
-
-# Install dependencies
-pip install -r requirements.txt
-```
-
----
-
-### 2. Configure Environment Variables (`.env`)
-
-Do **not** delete `.env.example` — it serves as the shared configuration template for all contributors. Create your own local `.env` file (which is automatically ignored by Git):
+### 1. Configure and start the database
 
 ```bash
-# Linux / macOS:
+git clone https://github.com/alebalatici/geo-ground.git
+cd geo-ground
 cp .env.example .env
-
-# Windows (CMD / PowerShell):
-copy .env.example .env
 ```
 
-Open your local `.env` file and fill in the required values:
-
-1. **Spatial Database (PostGIS):**
-   The default credentials in `.env.example` are pre-configured for the local Docker container. Leave them as-is unless you already have another PostgreSQL instance running on port `5432`.
-
-   
-2.  (Personal GEE Account via CLI):** If using your own approved Earth Engine account, leave the Service Account fields blank in `.env` and authenticate via CLI (with `.venv` activated):
-     ```bash
-     earthengine authenticate
-     ```
-
-3. **LLM API Key (Executive Summaries & Site Assistant):**
-   Generate a free-tier API key from [Google AI Studio](https://aistudio.google.com/) (Gemini) or [Groq Console](https://console.groq.com/) and add it to your `.env` file.
-
----
-
-### 3. Start the Spatial Database (PostgreSQL + PostGIS)
-
-Make sure Docker Desktop is running, then start the database container:
+In `.env`, set `POSTGRES_PASSWORD`, use the same password in `DATABASE_URL`, and set `GEE_PROJECT_ID`. Then start PostGIS, which listens on port **5433**:
 
 ```bash
-docker-compose up -d
+docker compose up -d
 ```
 
-*(The `postgis` extension is initialized automatically on the first FastAPI startup).*
-
----
-
-### 4. Start the Backend Server & Verify Health
+### 2. Start the backend
 
 ```bash
+python -m venv .venv
+source .venv/bin/activate        # Windows PowerShell: .venv\Scripts\Activate.ps1
+pip install -r backend/requirements.txt
+earthengine authenticate         # not needed with a service account key
+
+cd backend
 uvicorn app.main:app --reload
 ```
 
-Confirm that both PostgreSQL/PostGIS and Google Earth Engine are properly connected:
-* **Live Health Diagnostic (DB + GEE):** `http://127.0.0.1:8000/health`
-* **Interactive API Docs (Swagger UI):** `http://127.0.0.1:8000/docs`
+The API runs at `http://localhost:8000`, with interactive docs at `/docs`. On first start it creates the tables and adds the seven built-in sites. `GET /health` reports whether Earth Engine is connected.
 
----
+### 3. Start the frontend
 
-### 5. Run Automated Tests
-
-Before opening a Pull Request, verify that all unit and integration tests pass:
+In a second terminal:
 
 ```bash
-python -m unittest discover -s tests -v
+cd frontend
+npm install
+npm run dev
 ```
 
----
+Open `http://localhost:5173`. No frontend configuration is needed for local development.
 
-### 🌿 Team Git Workflow
-* **Never push directly to `main`.**
-* Create a dedicated feature branch for each task (e.g., `feature/llm-executive-layer`, `feature/api-v1-endpoints`, `feature/frontend-ui`).
-* Open a **Pull Request (PR)** targeting `main` once all local tests pass.
+### Useful commands
+
+| Run from | Command | Purpose |
+| --- | --- | --- |
+| `frontend/` | `npm run build` | Production build in `dist/` |
+| `frontend/` | `npm run preview` | Serve the production build locally |
+| `frontend/` | `npm run lint` | ESLint |
+| `backend/` | `python -m pytest` | Backend tests; four of them call Earth Engine and need valid access |
+| `backend/` | `python -m scripts.seed_romania_hubs` | Add missing built-in sites and correct their stored areas |
+| `backend/` | `python -m scripts.seed_romania_hubs --sites-file data/sites.geojson --check-only` | Validate a sites file without touching the database |
+| `backend/` | `python -m scripts.seed_romania_hubs --live-gee` | Add missing sites with live Earth Engine data |
+| `backend/` | `python -m scripts.purge_test_sites` | List leftover test parcels; add `--apply` to delete them |
+
+## Environment variables
+
+### Backend
+
+Read from `backend/.env`, then the root `.env`. Real environment variables take priority.
+
+| Variable | Required | Default | Purpose |
+| --- | :---: | --- | --- |
+| `GEE_PROJECT_ID` | **Yes** | – | Google Cloud project registered for Earth Engine |
+| `DATABASE_URL` | With Docker | `…@localhost:5432/geoground` | PostgreSQL connection. Docker Compose uses port 5433. |
+| `POSTGRES_PASSWORD` | With Docker | – | Database container password |
+| `POSTGRES_USER`, `POSTGRES_DB` | No | `geoground` | Database container user and name |
+| `GEE_SERVICE_ACCOUNT_KEY_PATH` | No | – | Service account key file. Empty uses your `earthengine authenticate` login. |
+| `GROQ_API_KEY` | No | – | Primary AI provider |
+| `GEMINI_API_KEY` | No | – | Fallback AI provider |
+| `LLM_MODEL_GROQ` | No | `llama-3.3-70b-versatile` | Groq model |
+| `LLM_MODEL_GEMINI` | No | `gemini-3.8-flash` | Gemini model |
+| `LLM_TIMEOUT_SECONDS` | No | `15.0` | AI request timeout |
+| `ENVIRONMENT` | No | `development` | `development` accepts requests from any localhost port |
+| `BACKEND_CORS_ORIGINS` | No | localhost:5173 | JSON list of allowed frontend origins |
+| `AUTO_SEED_EMPTY_DB` | No | `True` | Add the built-in sites to an empty database |
+| `PURGE_LEGACY_TEST_SITES` | No | `True` | Remove leftover test parcels at startup |
+| `DB_ECHO` | No | `False` | Log SQL statements |
+
+### Frontend
+
+| Variable | Required | Default | Purpose |
+| --- | :---: | --- | --- |
+| `VITE_API_BASE_URL` | No | `http://localhost:8000` in development, the hosted API in production builds | Backend address. `/api/v1` is added when missing. |
+
+To build for your own backend, set `VITE_API_BASE_URL` before `npm run build` and add your frontend's address to `BACKEND_CORS_ORIGINS`.
+
+## API reference
+
+All routes below start with `/api/v1`. Full schemas are at `/docs`.
+
+| Method | Path | Description |
+| --- | --- | --- |
+| `GET` | `/sites` | Built-in sites plus the session's own parcels. Optional `?city=`. |
+| `POST` | `/sites` | Save a drawn parcel: `name`, GeoJSON `geometry`, optional `color` (`#RRGGBB`), `city`, `sector_type`, `run_live_gee`. |
+| `DELETE` | `/sites/session` | Delete all parcels of the session |
+| `POST` | `/sites/session/end` | Same, for the browser's page-close beacon. Takes `?session_id=`. |
+| `POST` | `/sites/insights` | Area, location, transit and valuation for a polygon. `tier` is `executive` or `enterprise`. |
+| `GET` | `/sites/{id}` | Site details and latest alert |
+| `GET` | `/sites/{id}/timeline` | Satellite observations. Optional `start_year`, `end_year`, `sensor`. |
+| `GET` | `/sites/{id}/correlations` | NDVI and SAR correlation series |
+| `GET` | `/sites/{id}/export/csv` | Raw telemetry as CSV |
+| `GET` | `/sites/{id}/executive-summary` | AI brief. `?language=en` or `ro`. |
+| `POST` | `/sites/{id}/chat` | Ask the site analyst: `message`, `active_year`, `history`, `language` |
+| `GET` | `/map-layers/{layer}` | Map tile URL for `ndvi`, `sar`, `lst` or `true_color`. Takes `?year=`. |
+
+Outside the prefix, `GET /` is a liveness check and `GET /health` tests the Earth Engine connection.
+
+**Sessions.** Send a random ID in the `X-Session-Id` header when creating, listing or deleting drawn parcels. Both views use the same endpoints.
+
+```bash
+curl -X POST http://localhost:8000/api/v1/sites \
+  -H "Content-Type: application/json" \
+  -H "X-Session-Id: 3f0c1b9e-5a53-4c57-9c0e-0d6f5f1f7a11" \
+  -d '{
+    "name": "Cluj test parcel",
+    "color": "#3b82f6",
+    "geometry": {
+      "type": "Polygon",
+      "coordinates": [[[23.600, 46.770], [23.602, 46.770], [23.602, 46.772], [23.600, 46.772], [23.600, 46.770]]]
+    }
+  }'
+```
+
+Polygons must be closed, must not cross themselves, must lie in Romania, and must measure between 100 m² and 50 km². Anything else returns `422`.
+
+## Scope and limitations
+
+- **Built-in sites use demonstration data.** Their archives are synthetic series calibrated to typical activity patterns, not measurements. Parcels you draw use live satellite data.
+- **Radar and Sentinel-2 history for drawn parcels covers the last 365 days.** Earlier years come from Landsat.
+- **Zoning and flood information is illustrative.** Always confirm it with an Urbanism Certificate and a land registry extract.
+- **There is no authentication.** The sign-in window is a preview, and both views are open.
+- **Request drafts are never sent.** You copy or download them and submit them yourself.
+
+GeoGround supports early screening. It does not replace an appraisal, a legal check or an official document.
+
+## Attribution and context
+
+GeoGround began as a student geospatial engineering and Earth observation project, and is built for analysis and demonstration.
+
+- Contains modified Copernicus Sentinel data, processed in Google Earth Engine. Sentinel-1 and Sentinel-2 are missions of the European Union's Copernicus programme, operated by ESA.
+- Landsat 7, 8 and 9 data courtesy of NASA and the U.S. Geological Survey.
+- Map data, transit and geocoding © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the ODbL.
+- Additional basemaps: Esri World Imagery and OpenTopoMap.
+
+Released under the [MIT License](LICENSE). © 2026 Alexandra Bălătici.

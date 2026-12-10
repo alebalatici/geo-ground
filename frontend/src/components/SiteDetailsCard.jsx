@@ -356,7 +356,7 @@ export default function SiteDetailsCard({ site, loading, activeYear = 2026, tier
               <div key={alert.id} className="gg-alert">
                 <span className="gg-dot gg-dot--amber" />
                 <div>
-                  <p className="gg-alert__title">{alert.title}</p>
+                  <p className="gg-alert__title">{t(`alertTitles.${alert.signal_type}`)}</p>
                   <p className="gg-muted">
                     <MetricTooltip metric={alert.confirmed_by_radar ? "sar" : "ndvi"}>
                       {t(alert.confirmed_by_radar ? "siteDetails.confirmedByRadar" : "siteDetails.unconfirmed")}

@@ -14,6 +14,7 @@ import NewSiteForm from "./map/NewSiteForm";
 import MapScrollGuard from "./map/MapScrollGuard";
 import LayerPickerToggle from "./map/LayerPickerToggle.jsx";
 import { ringToLatLngs } from "../utils/geo";
+import { severityLabel } from "../utils/signalLabels.js";
 import { useLanguage } from "../context/LanguageContext.jsx";
 import useSatelliteLayers, { HISTORICAL_LAYER_ID } from "./map/useSatelliteLayers.js";
 import { GeeSourceBadge, SatelliteLegendRow, SatelliteOverlays } from "./map/SatelliteLayers.jsx";
@@ -235,7 +236,7 @@ export default function MapPanel({
                       <Popup>
                         <div className="text-slate-900">
                           <p className="font-semibold">{site.name}</p>
-                          <p className="text-xs">{t("map.popupStatus", { status: site.status || "green" })}</p>
+                          <p className="text-xs">{t("map.popupStatus", { status: severityLabel(t, site.status || "green") })}</p>
                         </div>
                       </Popup>
                     </Polygon>

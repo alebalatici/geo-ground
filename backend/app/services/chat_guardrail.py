@@ -489,14 +489,21 @@ def has_made_up_numbers(
     """
     A dB or °C figure is grounded when it matches the site telemetry or a figure the
     user quoted (e.g. "Analyze the chart ... SAR VV 2.8 dB" sends the chart's own data).
+    The archive notes sent to the model count as site telemetry too.
     """
     quoted = numbers_in(clean_text(user_text))
-    real_radar = [telemetry.sar_vv_delta_db, telemetry.sar_vh_delta_db] + RADAR_THRESHOLDS + quoted
+    notes = clean_text(telemetry.historical_trend_notes or "")
+    noted_radar = [parse_number(found) for found in re.findall(DB_NUMBER_PATTERN, notes)]
+    noted_temperature = [
+        parse_number(next(group for group in groups if group))
+        for groups in re.findall(CELSIUS_NUMBER_PATTERN, notes)
+    ]
+    real_radar = [telemetry.sar_vv_delta_db, telemetry.sar_vh_delta_db] + RADAR_THRESHOLDS + quoted + noted_radar
     for found in re.findall(DB_NUMBER_PATTERN, reply):
         if not is_close_to_one_of(parse_number(found), real_radar, DB_TOLERANCE):
             return True
 
-    real_temperature = [telemetry.lst_current_c, telemetry.lst_delta_c] + quoted
+    real_temperature = [telemetry.lst_current_c, telemetry.lst_delta_c] + quoted + noted_temperature
     for groups in re.findall(CELSIUS_NUMBER_PATTERN, reply):
         found = next(group for group in groups if group)
         if not is_close_to_one_of(parse_number(found), real_temperature, CELSIUS_TOLERANCE):
@@ -643,5 +650,11 @@ def clean_ai_reply(reply: str, truncated: bool = False) -> str:
     text = strip_prompt_leak(reply)
     if truncated:
         text = trim_unfinished_sentence(text)
-    return text
+    return strip_markdown(text)
+
+
+def strip_markdown(text: str) -> str:
+    """The app shows replies as plain text: drop **bold** marks, turn "* item" into "• item"."""
+    text = re.sub(r"\*\*(.+?)\*\*", r"\1", text)
+    return re.sub(r"(?m)^([ \t]*)\*[ \t]+", r"\1• ", text)
 

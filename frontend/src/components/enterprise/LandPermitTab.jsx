@@ -228,7 +228,10 @@ export default function LandPermitTab({
           ) : (
             <dl className="gg-land__rows">
               <Row label={t("enterprise.land.plan")} value={planText} />
-              <Row label={t("enterprise.land.buildable")} value={t(`common.${fields.buildable}`)} />
+              <Row
+                label={t("enterprise.land.buildable")}
+                value={fields.planStatus === "unknown" ? "" : t(`common.${fields.buildable}`)}
+              />
               <Row
                 label={t("enterprise.land.pot")}
                 value={fields.pot ? `${String(fields.pot).replace(/%$/, "")}%` : ""}
@@ -249,7 +252,7 @@ export default function LandPermitTab({
         </section>
       </div>
 
-      <section className="gg-docs__studio gg-card--featured" aria-labelledby="gg-docs-title">
+      <section className="gg-docs__studio gg-card--featured" aria-labelledby="gg-land-permit">
         <header className="gg-land__feas-head">
           <div>
             <h3 id="gg-land-permit" className="gg-section-title">{t("enterprise.land.permitTitle")}</h3>
@@ -324,7 +327,7 @@ export default function LandPermitTab({
       </section>
 
       <p className="text-[11px] italic text-text-muted">
-        {registry.disclaimer} {t("enterprise.land.source", { provider: registry.provider_used })}
+        {t("enterprise.land.registryNote")}
       </p>
     </div>
   );

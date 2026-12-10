@@ -1,15 +1,7 @@
 import { API_REQUEST_SETTINGS } from "../config/apiConfig.js";
 import { apiGet, apiPost, apiRequest } from "./client";
 import { sessionHeaders } from "./session.js";
-import { MOCK_SITES, MOCK_AI_SUMMARY } from "./mockData";
-
-const SIGNAL_TITLES = {
-  CONVERSION_ACTIVE: "Active Land Conversion & Structural Buildup",
-  STRUCTURAL_EXPANSION: "Structural Expansion Detected (SAR Backscatter Surge)",
-  LAND_CLEARING: "Early Ground Clearing & Vegetation Drop",
-  CHANGE_PENDING: "Change Under Observation (Under 3 Months)",
-  BASELINE_STABLE: "Baseline Conditions Stable",
-};
+import { MOCK_SITES } from "./mockData";
 
 const RADAR_CONFIRMATION_DB = 2.5;
 
@@ -26,7 +18,8 @@ export function mapBackendSiteToFrontend(site) {
       ? [
           {
             id: `${site.id}-alert`,
-            title: SIGNAL_TITLES[signalType] || signalType,
+            // Titles are translated in the UI (alertTitles.<signal_type>).
+            signal_type: signalType,
             confirmed_by_radar:
               latestAlert.confirmed_by_radar ??
               (sarDelta !== null && sarDelta !== undefined && sarDelta >= RADAR_CONFIRMATION_DB),
@@ -90,25 +83,6 @@ export async function fetchSiteTimeline(siteId) {
   }
 }
 
-export async function fetchAiSummary(siteId) {
-  try {
-    const data = await apiGet(`/sites/${siteId}/executive-summary`);
-    return {
-      data: {
-        summary: data.executive_summary || data.summary || JSON.stringify(data),
-        is_estimate: Boolean(data.is_estimate),
-      },
-      source: "api",
-    };
-  } catch (err) {
-    console.warn("Using mock AI summary:", err.message);
-    return { data: MOCK_AI_SUMMARY, source: "mock" };
-  }
-}
-
-export async function sendChatMessage(siteId, payload) {
-  return apiPost(`/sites/${siteId}/chat`, payload);
-}
 // Thrown errors carry `code` ("noImages" | "notConnected" | "failed") so the UI
 // can show a translated message (map.layerErrors.<code>).
 function mapLayerError(message, code, cause) {
@@ -144,6 +118,10 @@ function readErrorDetail(err) {
   return null;
 }
 
+/**
+ * Saves a drawn parcel. A thrown error carries `code` ("invalid" = the backend refused the
+ * polygon, "failed" = anything else) for newSite.errors.<code>, and `detail` from the backend.
+ */
 export async function createSite({ name, color, ring }) {
   try {
     // City / county are resolved by the backend from the polygon itself.
@@ -155,9 +133,10 @@ export async function createSite({ name, color, ring }) {
     }, { timeoutMs: API_REQUEST_SETTINGS.createSiteTimeoutMs, headers: sessionHeaders() });
     return mapBackendSiteToFrontend(raw);
   } catch (err) {
-    throw new Error(readErrorDetail(err) || "The site could not be saved. Is the backend running?", {
-      cause: err,
-    });
+    const error = new Error("The site could not be saved", { cause: err });
+    error.code = err.message.startsWith("HTTP 422") ? "invalid" : "failed";
+    error.detail = readErrorDetail(err);
+    throw error;
   }
 }
 

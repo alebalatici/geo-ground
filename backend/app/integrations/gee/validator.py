@@ -1,6 +1,8 @@
 import math
 from typing import Any
 
+from app.services.parcel_valuation import ring_geodesic_area_m2
+
 
 class InvalidPolygonError(ValueError):
     """
@@ -13,24 +15,6 @@ ROMANIA_LAT_MIN = 43.6
 ROMANIA_LAT_MAX = 48.3
 
 MAX_AREA_SQ_KM = 50.0
-
-
-def _approx_polygon_area_sq_km(ring: list[list[float]]) -> float:
-    """
-    Calculates the approximate area of a polygon in square kilometers using the Shoelace formula projected on the average latitude of the polygon.
-    Precise > 99.5% for Romania, without external dependencies.
-    """
-    avg_lat_rad = math.radians(sum(pt[1] for pt in ring[:-1]) / (len(ring) - 1))
-    km_per_deg_lat = 111.132
-    km_per_deg_lon = 111.320 * math.cos(avg_lat_rad)
-
-    area = 0.0
-    for i in range(len(ring) - 1):
-        x1, y1 = ring[i][0] * km_per_deg_lon, ring[i][1] * km_per_deg_lat
-        x2, y2 = ring[i + 1][0] * km_per_deg_lon, ring[i + 1][1] * km_per_deg_lat
-        area += (x1 * y2) - (x2 * y1)
-
-    return abs(area) / 2.0
 
 
 def validate_romania_polygon(
@@ -96,7 +80,8 @@ def validate_romania_polygon(
     if len({(pt[0], pt[1]) for pt in outer_ring[:-1]}) < 3:
         raise InvalidPolygonError("The polygon must contain at least 3 distinct vertices.")
 
-    area_sq_km = _approx_polygon_area_sq_km(outer_ring)
+    # Same formula as the parcel insights, so every screen shows one area for a parcel.
+    area_sq_km = ring_geodesic_area_m2(outer_ring) / 1_000_000
 
     if area_sq_km <= 0.0001:
         raise InvalidPolygonError("The polygon surface is too small (minimum 100 m^2).")

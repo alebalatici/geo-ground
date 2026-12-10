@@ -537,7 +537,7 @@ class SiteService:
                 name = member.name.replace("_", " ")
                 if name in upper or upper in name:
                     return member
-        return next(iter(SiteCategory))
+        return SiteCategory.INDUSTRIAL
 
     @staticmethod
     def _extract_date(snap: Any) -> date | None:

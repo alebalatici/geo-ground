@@ -290,7 +290,7 @@ export const LANDING_CONTENT = {
         name: 'Landsat 8 / 9',
         sensor: 'OLI optical + TIRS thermal',
         description:
-          'The thermal infrared sensor profiles Land Surface Temperature, while the Landsat archive (with Landsat 5 and 7) gives every parcel a continuous 2000–2026 baseline.',
+          'The thermal infrared sensor profiles Land Surface Temperature, while the Landsat archive (with Landsat 7) gives every parcel a continuous 2000–2026 baseline.',
       },
     ],
     /** Small heading above the official attribution notes. */

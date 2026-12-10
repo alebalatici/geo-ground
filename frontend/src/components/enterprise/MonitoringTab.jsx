@@ -48,8 +48,8 @@ export default function MonitoringTab({ site, sites, onSelectSite }) {
               <p className="text-xs text-text-muted">{m("none")}</p>
             ) : (
               alerts.map((alert) => (
-                <div key={alert.id || alert.title} className="rounded-lg border border-border-subtle bg-surface-base p-3 text-xs">
-                  <p className="font-semibold text-amber-400">{alert.title}</p>
+                <div key={alert.id} className="rounded-lg border border-border-subtle bg-surface-base p-3 text-xs">
+                  <p className="font-semibold text-amber-400">{t(`alertTitles.${alert.signal_type}`)}</p>
                   <div className="mt-1 flex justify-between text-[11px] text-text-muted">
                     <MetricTooltip metric={alert.confirmed_by_radar ? "sar" : "ndvi"}>{t(alert.confirmed_by_radar ? "alerts.confirmedBySar" : "alerts.opticalOnly")}</MetricTooltip>
                     <span>{alert.duration_months ? t("alerts.monthsActive", { count: alert.duration_months }) : t("alerts.recentlyDetected")}</span>

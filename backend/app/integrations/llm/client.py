@@ -44,8 +44,8 @@ class _ProviderReply:
 
 # Room for a full answer (~140 words) plus any internal "thinking" tokens that newer
 # Gemini models count against the same limit. 500 was too small: thinking used most
-# of it and replies stopped after 10–20 words.
-MAX_OUTPUT_TOKENS = 1024
+# of it and replies stopped after 10–20 words; 1024 still cut a brief now and then.
+MAX_OUTPUT_TOKENS = 2048
 
 
 class GeminiClient:

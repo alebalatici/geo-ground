@@ -162,6 +162,11 @@ const en = {
     cancel: 'Cancel',
     save: 'Save site',
     analyzing: 'Analyzing…',
+    errors: {
+      invalid:
+        'This polygon was not accepted. It must lie in Romania, cover 100 m² to 50 km², and its sides must not cross.',
+      failed: 'The site could not be saved. Check that the backend is running and try again.',
+    },
   },
 
   map: {
@@ -473,7 +478,7 @@ const en = {
         title: 'Investment KPIs & Horizon Estimator',
         bullets: [
           'Area, €/m² benchmark, permit score and transit score in one glance',
-          'Land banking vs. development scenarios over 1–10 year horizons',
+          'Land banking vs. development scenarios over 1–5 year horizons',
           'CAGR-based projection built on the parcel valuation history',
         ],
       },
@@ -569,6 +574,12 @@ const en = {
   },
 
   // Human-readable labels for the backend's alert enums (never show the raw codes).
+  alertTitles: {
+    CONVERSION_ACTIVE: 'Active land conversion & structural buildup',
+    STRUCTURAL_EXPANSION: 'Structural expansion detected (SAR backscatter surge)',
+    LAND_CLEARING: 'Early ground clearing & vegetation drop',
+    CHANGE_PENDING: 'Change under observation (under 3 months)',
+  },
   signalLabels: {
     BASELINE_STABLE: 'Stable baseline',
     CHANGE_PENDING: 'Change under observation',
@@ -733,6 +744,7 @@ const en = {
       lst: 'Land surface temperature (°C)',
       correlation: 'NDVI / SAR correlation',
       source: 'Data source: {source}',
+      sources: { api: 'GeoGround satellite archive', mock: 'demo dataset', none: 'not available' },
       appreciation: 'Estimated appreciation',
       focusHint: 'Selected on the timeline',
       noData: 'No data',
@@ -764,7 +776,7 @@ const en = {
           pill: 'Vegetation (NDVI)',
           eyebrow: 'Optical · Landsat → Sentinel-2',
           title: 'Vegetation cover trajectory (NDVI, 2000–2026)',
-          desc: 'Values under the 0.25 threshold indicate bare, cleared or built-over ground. The optical sensor switches from Landsat (30 m) to Sentinel-2 (10 m) in 2015.',
+          desc: 'Values under the 0.25 threshold indicate bare, cleared or built-over ground. Each year uses Sentinel-2 (10 m) where it was recorded for this parcel and Landsat (30 m) otherwise.',
         },
         lst: {
           pill: 'Surface heat (LST)',
@@ -868,7 +880,8 @@ const en = {
         utilitiesOk: 'Utilities and road access reported by the registry.',
         transitUnknown: 'Accessibility score unavailable; no utilities reported.',
       },
-      source: 'Source: {provider}.',
+      registryNote:
+        'Cadastral and zoning fields are not read from an official registry: complete them from the OCPI / ANCPI land book extract and the Urbanism Certificate. The permit decision belongs to the issuing authority.',
     },
     authorities: {
       title: 'Official requests & legal document drafter',
@@ -1441,7 +1454,7 @@ const ro = {
           name: 'Landsat 8 / 9',
           sensor: 'Optic OLI + termic TIRS',
           description:
-            'Senzorul termic în infraroșu măsoară temperatura suprafeței terenului, iar arhiva Landsat (împreună cu Landsat 5 și 7) oferă fiecărei parcele o bază continuă 2000–2026.',
+            'Senzorul termic în infraroșu măsoară temperatura suprafeței terenului, iar arhiva Landsat (împreună cu Landsat 7) oferă fiecărei parcele o bază continuă 2000–2026.',
         },
       ],
       attributionTitle: 'Atribuirea surselor',
@@ -1540,6 +1553,11 @@ const ro = {
     cancel: 'Anulează',
     save: 'Salvează terenul',
     analyzing: 'Se analizează…',
+    errors: {
+      invalid:
+        'Poligonul nu a fost acceptat. Trebuie să fie în România, să aibă între 100 m² și 50 km², iar laturile să nu se intersecteze.',
+      failed: 'Terenul nu a putut fi salvat. Verifică dacă serverul funcționează și încearcă din nou.',
+    },
   },
 
   map: {
@@ -1851,7 +1869,7 @@ const ro = {
         title: 'Indicatori de investiție și estimator pe orizont',
         bullets: [
           'Suprafață, reper €/m², scor de autorizare și scor de transport dintr-o privire',
-          'Scenarii de păstrare a terenului vs. dezvoltare pe orizonturi de 1–10 ani',
+          'Scenarii de păstrare a terenului vs. dezvoltare pe orizonturi de 1–5 ani',
           'Proiecție bazată pe CAGR din istoricul de evaluare al parcelei',
         ],
       },
@@ -1946,6 +1964,12 @@ const ro = {
     guardrail: 'Verificat din datele satelitare',
   },
 
+  alertTitles: {
+    CONVERSION_ACTIVE: 'Conversie activă a terenului și construcții noi',
+    STRUCTURAL_EXPANSION: 'Extindere construită detectată (creștere a semnalului radar SAR)',
+    LAND_CLEARING: 'Curățare timpurie a terenului și scădere a vegetației',
+    CHANGE_PENDING: 'Schimbare în observație (sub 3 luni)',
+  },
   signalLabels: {
     BASELINE_STABLE: 'Teren stabil',
     CHANGE_PENDING: 'Schimbare în observație',
@@ -2110,6 +2134,7 @@ const ro = {
       lst: 'Temperatura suprafeței solului (°C)',
       correlation: 'Corelație NDVI / SAR',
       source: 'Sursa datelor: {source}',
+      sources: { api: 'arhiva satelitară GeoGround', mock: 'set de date demonstrativ', none: 'indisponibilă' },
       appreciation: 'Apreciere estimată',
       focusHint: 'Ales pe cronologie',
       noData: 'Fără date',
@@ -2141,7 +2166,7 @@ const ro = {
           pill: 'Vegetație (NDVI)',
           eyebrow: 'Optic · Landsat → Sentinel-2',
           title: 'Evoluția vegetației (NDVI, 2000–2026)',
-          desc: 'Valorile sub pragul de 0,25 indică teren gol, decopertat sau construit. Senzorul optic trece de la Landsat (30 m) la Sentinel-2 (10 m) în 2015.',
+          desc: 'Valorile sub pragul de 0,25 indică teren gol, decopertat sau construit. Fiecare an folosește Sentinel-2 (10 m) acolo unde există înregistrări pentru parcelă și Landsat (30 m) în rest.',
         },
         lst: {
           pill: 'Căldura suprafeței (LST)',
@@ -2245,7 +2270,8 @@ const ro = {
         utilitiesOk: 'Utilități și acces rutier raportate de registru.',
         transitUnknown: 'Scor de accesibilitate indisponibil; nicio utilitate raportată.',
       },
-      source: 'Sursă: {provider}.',
+      registryNote:
+        'Câmpurile cadastrale și de zonare nu provin dintr-un registru oficial: completează-le din extrasul de carte funciară OCPI / ANCPI și din Certificatul de Urbanism. Decizia de autorizare aparține autorității emitente.',
     },
     authorities: {
       title: 'Cereri oficiale și redactare documente',

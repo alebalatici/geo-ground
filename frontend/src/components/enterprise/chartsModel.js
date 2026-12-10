@@ -5,8 +5,6 @@ export const FIRST_YEAR = 2000;
 export const LAST_YEAR = 2026;
 /** Sentinel-1 (C-band SAR) has no archive before its April 2014 launch. */
 export const SAR_FIRST_YEAR = 2014;
-/** Year the optical series switches from Landsat (30 m) to Sentinel-2 (10 m). */
-export const S2_FIRST_YEAR = 2015;
 /** NDVI below this reads as cleared soil / construction (bare or sealed surface). */
 export const NDVI_CLEARING = 0.25;
 /** SAR VV above this reads as a built structure (double-bounce from walls and roofs). */
@@ -20,13 +18,15 @@ const mean = (list) => (list.length ? list.reduce((a, b) => a + b, 0) / list.len
 /**
  * One row per year 2000–2026. Several observations in a year are averaged; a year
  * without data stays null (never interpolated). SAR before 2014 is always null.
+ * NDVI uses the year's Sentinel-2 rows when there are any, otherwise Landsat (same rule as
+ * the exports), and `opticalSensor` names the sensor that was really used.
  */
 export function buildYearlySeries(points, valuationYears = []) {
   const byYear = new Map();
   for (const p of points || []) {
     if (!isNum(p?.year)) continue;
-    const bucket = byYear.get(p.year) || { ndvi: [], sar: [], lst: [] };
-    if (isNum(p.ndvi)) bucket.ndvi.push(p.ndvi);
+    const bucket = byYear.get(p.year) || { ndvi: [], ndviS2: [], sar: [], lst: [] };
+    if (isNum(p.ndvi)) (/sentinel-?2/i.test(p.sensor || "") ? bucket.ndviS2 : bucket.ndvi).push(p.ndvi);
     if (isNum(p.sar_db)) bucket.sar.push(p.sar_db);
     if (isNum(p.lst_c)) bucket.lst.push(p.lst_c);
     byYear.set(p.year, bucket);
@@ -38,7 +38,8 @@ export function buildYearlySeries(points, valuationYears = []) {
   const rows = [];
   for (let year = FIRST_YEAR; year <= LAST_YEAR; year += 1) {
     const b = byYear.get(year);
-    const ndvi = b ? mean(b.ndvi) : null;
+    const fromS2 = Boolean(b?.ndviS2.length);
+    const ndvi = b ? mean(fromS2 ? b.ndviS2 : b.ndvi) : null;
     const sar = b && year >= SAR_FIRST_YEAR ? mean(b.sar) : null;
     const lst = b ? mean(b.lst) : null;
     rows.push({
@@ -47,7 +48,7 @@ export function buildYearlySeries(points, valuationYears = []) {
       sar: isNum(sar) ? Number(sar.toFixed(2)) : null,
       lst: isNum(lst) ? Number(lst.toFixed(1)) : null,
       price: price.has(year) ? Math.round(price.get(year)) : null,
-      opticalSensor: year < S2_FIRST_YEAR ? "Landsat (30 m)" : "Sentinel-2 (10 m)",
+      opticalSensor: fromS2 ? "Sentinel-2 (10 m)" : "Landsat (30 m)",
     });
   }
   return rows;
@@ -96,6 +97,11 @@ export function chartDomains(rows) {
     lst: niceAxis(col("lst"), { pad: 3, fallback: [10, 40] }),
     price: niceAxis(prices.length ? [0, ...prices] : [], { pad: 0, fallback: [0, 1000] }),
   };
+}
+
+/** First year whose NDVI comes from Sentinel-2, or null when the parcel only has Landsat. */
+export function firstSentinel2Year(rows) {
+  return rows.find((r) => isNum(r.ndvi) && r.opticalSensor.startsWith("Sentinel-2"))?.year ?? null;
 }
 
 /** Last row at or before `year` that has a value for `key`. */

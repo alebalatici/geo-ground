@@ -42,6 +42,7 @@ class TestSeedRomaniaHubs(unittest.TestCase):
         # Ensure .name attribute returns the actual string rather than MagicMock name
         for mock_obj, hub in zip(mock_repo.list_sites.return_value, ROMANIA_DEMO_HUBS):
             mock_obj.name = hub["name"]
+            mock_obj.area_hectares = hub["area_hectares"]
 
         mock_repo_cls.return_value = mock_repo
         created = seed_romania_hubs(use_live_gee=False)

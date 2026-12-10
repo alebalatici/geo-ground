@@ -294,8 +294,42 @@ class IntelligenceService:
                 parts.append(f"Observations in {active_year}: {sample}")
             else:
                 parts.append(f"No archived snapshots recorded specifically for {active_year}.")
+        comparison = IntelligenceService._landsat_baseline_comparison(snapshots)
+        if comparison:
+            parts.append(comparison)
 
         return " ".join(parts)
+
+    @staticmethod
+    def _landsat_baseline_comparison(snapshots: list[Any]) -> str | None:
+        """
+        Compare the latest Landsat year with the 2000–2015 average, so the assistant can
+        answer baseline questions from real figures. Only Landsat is used: it is the one
+        sensor that covers both periods.
+        """
+        metrics = {"NDVI": (("ndvi_mean", "ndvi"), ""), "LST": (("lst_celsius", "lst_c"), " °C")}
+        texts = []
+        for label, (names, unit) in metrics.items():
+            by_year: dict[int, list[float]] = {}
+            for snap in snapshots:
+                sensor = getattr(snap, "sensor", None)
+                if "LANDSAT" not in str(getattr(sensor, "value", sensor)).upper():
+                    continue
+                year = getattr(getattr(snap, "observation_date", None), "year", None)
+                value = IntelligenceService._safe_float(IntelligenceService._first_present(snap, *names))
+                if isinstance(year, int) and value is not None:
+                    by_year.setdefault(year, []).append(value)
+            baseline = [value for year, values in by_year.items() if year <= 2015 for value in values]
+            if not baseline or max(by_year) <= 2015:
+                continue
+            latest_year = max(by_year)
+            before = sum(baseline) / len(baseline)
+            now = sum(by_year[latest_year]) / len(by_year[latest_year])
+            texts.append(
+                f"{label} 2000–2015 average {before:.2f}{unit}, {latest_year} {now:.2f}{unit}, "
+                f"change {now - before:+.2f}{unit}"
+            )
+        return f"Landsat summer comparison: {'; '.join(texts)}." if texts else None
 
     @staticmethod
     def _derive_key_signal_badges(

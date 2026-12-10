@@ -30,7 +30,8 @@ const esc = (v) => {
 const csvRow = (cells) => cells.map(esc).join(",");
 const fixed = (v, digits) => (isNum(v) ? Number(v.toFixed(digits)) : "");
 const nn = (v, digits) => (isNum(v) ? Number(v.toFixed(digits)) : null);
-const safe = (s) => String(s || "site").replace(/[^\w-]+/g, "_");
+// "Șagului" → "Sagului": keep the letter, drop only its diacritic.
+const safe = (s) => String(s || "site").normalize("NFD").replace(/\p{M}/gu, "").replace(/[^\w-]+/g, "_");
 
 export default function ExportTab({ site, activeYear, registry }) {
   const { language, t } = useLanguage();
