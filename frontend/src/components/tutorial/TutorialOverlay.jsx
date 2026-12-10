@@ -224,7 +224,7 @@ export default function TutorialOverlay({ tier, steps, step, onNext, onBack, onC
     ? placeCard(spot, vw, vh, cw, ch, minTop)
     : { side: "center", left: Math.max(EDGE, (vw - cw) / 2), top: Math.max(minTop, (vh - ch) / 2) };
   const path = spot ? arrowPath(spot, card, cw, ch) : null;
-  const copy = t(`tutorial.${tier}.${current.id}`);
+  const copy = t(current.shared ? `tutorial.shared.${current.id}` : `tutorial.${tier}.${current.id}`);
   const titleId = `gg-tour-title-${uid}`;
 
   return createPortal(

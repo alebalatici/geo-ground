@@ -31,6 +31,7 @@ function TutorialToggle({ on, onToggle, tier, placement }) {
     <button
       type="button"
       className={`tutorial-toggle tutorial-toggle--${placement}${on ? ' tutorial-toggle--on' : ''}`}
+      data-tour="tutorial-toggle"
       aria-pressed={on}
       aria-label={t(on ? 'tutorial.toggle.ariaOn' : 'tutorial.toggle.ariaOff', { tier: t(`tutorial.eyebrow.${tier}`) })}
       title={t(on ? 'tutorial.toggle.ariaOn' : 'tutorial.toggle.ariaOff', { tier: t(`tutorial.eyebrow.${tier}`) })}

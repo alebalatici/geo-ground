@@ -1273,6 +1273,12 @@ const en = {
     finish: 'Finish tour',
     turnOff: 'Turn off tutorial',
     targetMissing: 'This control appears once a parcel is selected and loaded.',
+    shared: {
+      replay: {
+        title: 'Replay this guide anytime',
+        body: 'Click this Tutorial button in the top bar whenever you want to turn the guided walkthrough back on.',
+      },
+    },
     executive: {
       siteSelector: {
         title: 'Parcel selector',
@@ -2663,6 +2669,12 @@ const ro = {
     finish: 'Încheie turul',
     turnOff: 'Oprește tutorialul',
     targetMissing: 'Acest control apare după ce selectezi și se încarcă o parcelă.',
+    shared: {
+      replay: {
+        title: 'Repornește ghidul oricând',
+        body: 'Apasă acest buton Tutorial din bara de sus ori de câte ori vrei să revezi turul ghidat.',
+      },
+    },
     executive: {
       siteSelector: {
         title: 'Selectorul de parcele',
