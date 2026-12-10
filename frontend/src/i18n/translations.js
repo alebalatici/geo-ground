@@ -417,13 +417,13 @@ const en = {
 
   tierStatement: {
     executive: {
-      eyebrow: 'Executive intelligence',
+      eyebrow: 'Executive plan',
       title: 'For curious minds. Built for rapid clarity.',
       subtitle:
         'Verify ground activity, parcel valuation benchmarks, and AI-distilled satellite signals before committing time or capital.',
     },
     enterprise: {
-      eyebrow: 'Enterprise due diligence suite',
+      eyebrow: 'Enterprise plan',
       title: 'Big decisions demand ground truth.',
       subtitle:
         'Institutional-grade geospatial intelligence: 26 years of multi-sensor telemetry, 50 km regional market comparisons, automated urbanism permitting, and investor-ready dossiers.',
@@ -433,11 +433,10 @@ const en = {
   lockedTabs: {
     eyebrow: 'Enterprise workspace',
     title: 'Go deeper with the full due diligence suite',
-    hint: 'Pick a tab to preview what Enterprise unlocks for this parcel.',
+    hint: 'Preview what Enterprise unlocks for this parcel.',
     lockedBadge: 'Locked',
     badge: 'Enterprise only',
     upgrade: 'Upgrade to Enterprise',
-    switchView: 'Explore the Enterprise view',
     close: 'Close preview',
     previewLabel: 'Blurred preview of the Enterprise {tab} tab',
     tabs: {
@@ -496,6 +495,18 @@ const en = {
     title: 'AI executive brief',
     noSite: 'Select a monitored parcel on the map to generate an executive intelligence brief.',
     error: 'Failed to synthesize executive summary: {error}',
+    regenerate: 'Generate again',
+    regenerateAria: 'Generate the executive brief again',
+    generating: 'Generating executive brief…',
+  },
+
+  loader: {
+    default: 'Loading…',
+    boot: 'Preparing your workspace…',
+  },
+
+  academicFooter: {
+    text: 'GeoGround — Built as a student geospatial engineering & Earth Observation project. Market valuations and satellite indicators are for analytical demonstration purposes.',
   },
 
   assistant: {
@@ -1626,13 +1637,13 @@ const ro = {
 
   tierStatement: {
     executive: {
-      eyebrow: 'Inteligență executive',
+      eyebrow: 'Plan Executive',
       title: 'Pentru minți curioase. Creat pentru claritate rapidă.',
       subtitle:
         'Verifică activitatea din teren, reperele de evaluare și semnalele satelitare sintetizate de AI înainte să investești timp sau capital.',
     },
     enterprise: {
-      eyebrow: 'Suită Enterprise due diligence',
+      eyebrow: 'Plan Enterprise',
       title: 'Deciziile mari cer adevărul din teren.',
       subtitle:
         'Inteligență geospațială la standard instituțional: 26 de ani de telemetrie multi-senzor, comparații regionale pe 50 km, documentație automată de urbanism și dosare gata pentru investitori.',
@@ -1646,7 +1657,6 @@ const ro = {
     lockedBadge: 'Blocat',
     badge: 'Doar Enterprise',
     upgrade: 'Treci la Enterprise',
-    switchView: 'Explorează modul Enterprise',
     close: 'Închide previzualizarea',
     previewLabel: 'Previzualizare estompată a tabului Enterprise {tab}',
     tabs: {
@@ -1705,6 +1715,18 @@ const ro = {
     title: 'Rezumat executiv AI',
     noSite: 'Selectează o parcelă monitorizată pe hartă pentru a genera rezumatul executiv.',
     error: 'Rezumatul executiv nu a putut fi generat: {error}',
+    regenerate: 'Regenerează',
+    regenerateAria: 'Generează din nou rezumatul executiv',
+    generating: 'Se generează rezumatul executiv…',
+  },
+
+  loader: {
+    default: 'Se încarcă…',
+    boot: 'Se pregătește spațiul de lucru…',
+  },
+
+  academicFooter: {
+    text: 'GeoGround — Dezvoltat ca proiect studențesc de inginerie geospațială și observare a Pământului. Evaluările de piață și indicatorii satelitar au scop demonstrativ și analitic.',
   },
 
   assistant: {

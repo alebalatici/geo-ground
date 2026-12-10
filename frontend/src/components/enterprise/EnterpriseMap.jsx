@@ -36,6 +36,7 @@ import {
 } from "./workspaceModel.js";
 import "./enterpriseStudio.css";
 import "./enterpriseWorkspace.css";
+import OrbitalLoader from "../motion/OrbitalLoader.jsx";
 
 const QUALITY_LEVELS = ["high", "conditional", "restricted"];
 const QUALITY_TIP = { high: "qualityHigh", conditional: "qualityConditional", restricted: "qualityRestricted" };
@@ -634,7 +635,12 @@ function ComparisonCard({ baselineName, isPin, targetName, base, other, probeRad
             {isNum(other.distance)
               ? t("enterprise.compare.distance", { km: nf(1).format(other.distance) })
               : t("enterprise.compare.subtitle")}
-            {other.updating && <span className="gg-cmp__updating">{` · ${t("enterprise.compare.updating")}`}</span>}
+            {other.updating && (
+              <span className="gg-cmp__updating">
+                {" · "}
+                <OrbitalLoader size={16} label={t("enterprise.compare.updating")} className="gg-orbital--tiny" />
+              </span>
+            )}
           </p>
         </div>
         <button type="button" className="gg-btn gg-btn--ghost gg-btn--sm" onClick={onClear}>

@@ -14,6 +14,7 @@ import HeroSection from "./features/hero/HeroSection.jsx";
 import LandingPage from "./features/landing/LandingPage.jsx";
 import TierStatement from "./features/tier/TierStatement.jsx";
 import LoginModal from "./components/auth/LoginModal.jsx";
+import BootSplash from "./components/motion/BootSplash.jsx";
 import { useLanguage } from "./context/LanguageContext.jsx";
 
 const DashboardContext = createContext(null);
@@ -130,7 +131,6 @@ function DashboardPage() {
                 activeYear={activeYear}
                 onChangeYear={setActiveYear}
                 onUpgrade={onSignIn}
-                onSwitchToEnterprise={(tab) => navigate("/enterprise", { state: { tab } })}
               />
             </>
           ) : (
@@ -150,6 +150,9 @@ function DashboardPage() {
         </section>
         <SiteAssistantSidebar activeSite={selectedSite} activeYear={activeYear} />
       </main>
+      <footer className="gg-footnote">
+        <p className="gg-footnote__text">{t("academicFooter.text")}</p>
+      </footer>
     </div>
   );
 }
@@ -170,6 +173,7 @@ function AppRoutes() {
     setLoginOpen(true);
   };
   const loadedSites = useRef(false);
+  const onDashboard = location.pathname.startsWith("/executive") || location.pathname.startsWith("/enterprise");
 
   useEffect(() => {
     if (!location.pathname.startsWith("/executive") && !location.pathname.startsWith("/enterprise")) return;
@@ -210,6 +214,7 @@ function AppRoutes() {
         <Route path="/enterprise" element={<DashboardPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      {onDashboard && <BootSplash ready={!loadingSites} />}
       <LoginModal open={loginOpen} reason={loginReason} onClose={() => setLoginOpen(false)} />
     </DashboardContext.Provider>
   );

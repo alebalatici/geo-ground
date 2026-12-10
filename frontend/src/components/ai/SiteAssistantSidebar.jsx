@@ -3,6 +3,7 @@ import { sendSiteChatMessage } from "../../api/intelligenceApi.js";
 import { formatAiProvider } from "../../utils/aiProvider.js";
 import { useLanguage } from "../../context/LanguageContext.jsx";
 import { ASK_AI_EVENT } from "../common/askAi.js";
+import OrbitalLoader from "../motion/OrbitalLoader.jsx";
 
 /** Telemetry pills that can appear under an assistant reply. */
 const METRIC_KEYS = ["ndvi_delta", "sar_vv_delta_db", "confidence_score"];
@@ -239,10 +240,9 @@ export default function SiteAssistantSidebar({ activeSite, activeYear = null }) 
         )}
 
         {isSending && (
-          <p className="gg-muted gg-typing">
-            <span className="gg-dot gg-dot--amber gg-typing__dot" />
-            {t("assistant.analysing")}
-          </p>
+          <div className="gg-typing">
+            <OrbitalLoader size={22} label={t("assistant.analysing")} />
+          </div>
         )}
       </div>
 

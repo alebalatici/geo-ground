@@ -1,0 +1,133 @@
+/* Orbital loader (components/motion/OrbitalLoader.jsx). Theme variables only. */
+
+.gg-orbital {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.gg-orbital--block {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 140px;
+  text-align: center;
+}
+
+.gg-orbital__svg { flex: none; overflow: visible; }
+
+.gg-orbital__ring {
+  fill: none;
+  stroke: var(--gg-line-strong, var(--border-subtle));
+  stroke-width: 1;
+}
+
+.gg-orbital__halo {
+  fill: color-mix(in srgb, var(--accent-primary) 14%, transparent);
+  transform-origin: 24px 24px;
+  animation: gg-orbital-pulse 1.8s ease-in-out infinite;
+}
+
+.gg-orbital__core {
+  fill: color-mix(in srgb, var(--accent-primary) 55%, var(--bg-canvas));
+  stroke: var(--accent-primary);
+  stroke-width: 1;
+}
+
+.gg-orbital__arm {
+  transform-origin: 24px 24px;
+  animation: gg-orbital-spin 1.5s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.gg-orbital__trail {
+  fill: none;
+  stroke: var(--accent-primary);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-dasharray: 18 200;
+  opacity: 0.55;
+}
+
+.gg-orbital__planet {
+  fill: var(--accent-primary);
+  filter: drop-shadow(0 0 3px var(--accent-primary));
+}
+
+.gg-orbital__label { color: inherit; }
+
+@keyframes gg-orbital-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes gg-orbital-pulse {
+  0%, 100% { transform: scale(0.9); opacity: 0.7; }
+  50% { transform: scale(1.12); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gg-orbital__arm { animation-duration: 4s; animation-timing-function: linear; }
+  .gg-orbital__halo { animation: none; }
+}
+
+/* --- Boot splash (components/motion/BootSplash.jsx) ----------------------- */
+.gg-boot {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(60% 50% at 50% 45%, color-mix(in srgb, var(--accent-primary) 10%, transparent), transparent 70%),
+    var(--bg-canvas);
+  opacity: 1;
+  transition: opacity 420ms var(--easing-emphasized, ease-out), visibility 0s linear 0s;
+}
+
+.gg-boot--leaving {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 420ms var(--easing-emphasized, ease-out), visibility 0s linear 420ms;
+}
+
+.gg-boot__inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  animation: gg-boot-in 500ms var(--easing-emphasized, ease-out) both;
+}
+
+.gg-boot__brand {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+@keyframes gg-boot-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gg-boot, .gg-boot--leaving { transition: none; }
+  .gg-boot__inner { animation: none; }
+}
+.gg-boot .gg-boot__loader { min-height: 0; }
+
+/* Inline inside running text (e.g. Compare "updating…") */
+.gg-orbital--tiny { gap: 6px; font-size: inherit; vertical-align: -3px; }
+
+/* Inside a filled button (PDF export): follow the button's text colour */
+.gg-export__orbital .gg-orbital__ring { stroke: currentColor; opacity: 0.35; }
+.gg-export__orbital .gg-orbital__core,
+.gg-export__orbital .gg-orbital__planet,
+.gg-export__orbital .gg-orbital__trail { fill: currentColor; stroke: currentColor; }
+.gg-export__orbital .gg-orbital__trail { fill: none; }
+.gg-export__orbital .gg-orbital__halo { fill: currentColor; opacity: 0.15; }

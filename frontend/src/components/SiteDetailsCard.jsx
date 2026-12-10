@@ -5,6 +5,7 @@ import { LOCALES } from "../i18n/translations.js";
 import { fetchParcelInsights } from "../api/endpoints.js";
 import { formatParcelArea, ringAreaM2 } from "../utils/geo.js";
 import MetricTooltip from "./common/MetricTooltip.jsx";
+import OrbitalLoader from "./motion/OrbitalLoader.jsx";
 
 // Executive view: valuations of the latest year and the 5 before it. Older years are Enterprise-only.
 const EXECUTIVE_FIRST_YEAR = 2021;
@@ -108,7 +109,7 @@ function ValuationBox({ insights, activeYear, tier, onRequestUpgrade, t, locale 
       </div>
     );
   } else if (loading) {
-    body = <p className="gg-muted">{t("siteDetails.valuation.loading")}</p>;
+    body = <OrbitalLoader size={22} label={t("siteDetails.valuation.loading")} />;
   } else if (error || !row) {
     body = <p className="gg-muted">{t("siteDetails.valuation.unavailable")}</p>;
   } else {
@@ -153,9 +154,10 @@ function TransitBox({ insights, t, locale }) {
   const { data, loading, error } = insights;
   const transit = data?.transit;
 
+  // Full-width strip: title, score badge and source note on the left, counts + nearest stop on the right.
   return (
-    <div className="gg-card gg-card--inset gg-details__box">
-      <div className="gg-details__boxhead">
+    <div className="gg-card gg-card--inset gg-details__box gg-details__box--strip">
+      <div className="gg-strip__head">
         <MetricTooltip metric="connectivity">
           <span className="gg-label">{t("siteDetails.transit.title")}</span>
         </MetricTooltip>
@@ -164,39 +166,40 @@ function TransitBox({ insights, t, locale }) {
             <strong className="gg-score">{transit.score}</strong>/100 · {t(`siteDetails.transit.levels.${transit.level}`)}
           </span>
         )}
+        {transit && (
+          <p className="gg-muted gg-details__note">
+            {transit.source === "estimate"
+              ? t("siteDetails.transit.estimated")
+              : t("siteDetails.transit.radiusNote", { radius: transit.radius_m })}
+          </p>
+        )}
       </div>
 
-      {loading && <p className="gg-muted">{t("siteDetails.transit.loading")}</p>}
-      {!loading && (error || !transit) && <p className="gg-muted">{t("siteDetails.transit.unavailable")}</p>}
+      <div className="gg-strip__body">
+        {loading && <OrbitalLoader size={22} label={t("siteDetails.transit.loading")} />}
+        {!loading && (error || !transit) && <p className="gg-muted">{t("siteDetails.transit.unavailable")}</p>}
 
-      {transit?.counts && (
-        <div className="gg-rows">
-          <div className="gg-transit">
-            {TRANSIT_KINDS.map((kind) => (
-              <div key={kind} className="gg-transit__cell">
-                <span className="gg-transit__count">{transit.counts[kind] ?? 0}</span>
-                <span className="gg-transit__kind">{t(`siteDetails.transit.kinds.${kind}`)}</span>
-              </div>
-            ))}
+        {transit?.counts && (
+          <div className="gg-strip__data">
+            <div className="gg-transit">
+              {TRANSIT_KINDS.map((kind) => (
+                <div key={kind} className="gg-transit__cell">
+                  <span className="gg-transit__count">{transit.counts[kind] ?? 0}</span>
+                  <span className="gg-transit__kind">{t(`siteDetails.transit.kinds.${kind}`)}</span>
+                </div>
+              ))}
+            </div>
+            <div className="gg-row gg-strip__nearest">
+              <span>{t("siteDetails.transit.nearest")}</span>
+              <span>
+                {transit.nearest_stop_m === null || transit.nearest_stop_m === undefined
+                  ? t("siteDetails.transit.noneInRadius", { radius: transit.radius_m })
+                  : `${transit.nearest_stop_m.toLocaleString(locale)} m · ${t(`siteDetails.transit.kinds.${transit.nearest_stop_kind}`)}`}
+              </span>
+            </div>
           </div>
-          <div className="gg-row">
-            <span>{t("siteDetails.transit.nearest")}</span>
-            <span>
-              {transit.nearest_stop_m === null || transit.nearest_stop_m === undefined
-                ? t("siteDetails.transit.noneInRadius", { radius: transit.radius_m })
-                : `${transit.nearest_stop_m.toLocaleString(locale)} m · ${t(`siteDetails.transit.kinds.${transit.nearest_stop_kind}`)}`}
-            </span>
-          </div>
-        </div>
-      )}
-
-      {transit && (
-        <p className="gg-muted gg-details__note">
-          {transit.source === "estimate"
-            ? t("siteDetails.transit.estimated")
-            : t("siteDetails.transit.radiusNote", { radius: transit.radius_m })}
-        </p>
-      )}
+        )}
+      </div>
     </div>
   );
 }
@@ -223,7 +226,7 @@ export default function SiteDetailsCard({ site, loading, activeYear = 2026, tier
       </div>
 
       {loading ? (
-        <p className="gg-muted">{t("siteDetails.loading")}</p>
+        <OrbitalLoader layout="block" label={t("siteDetails.loading")} />
       ) : site ? (
         <div className="gg-details">
           <div>
@@ -236,7 +239,6 @@ export default function SiteDetailsCard({ site, loading, activeYear = 2026, tier
               {hasPolygon && (
                 <>
                   <LocationBox site={site} insights={insights} t={t} locale={locale} />
-                  <TransitBox insights={insights} t={t} locale={locale} />
                   <ValuationBox
                     insights={insights}
                     activeYear={activeYear}
@@ -245,13 +247,14 @@ export default function SiteDetailsCard({ site, loading, activeYear = 2026, tier
                     t={t}
                     locale={locale}
                   />
+                  <TransitBox insights={insights} t={t} locale={locale} />
                 </>
               )}
 
               {zoning && (
-                <div className="gg-card gg-card--inset gg-details__box">
+                <div className="gg-card gg-card--inset gg-details__box gg-details__box--wide">
                   <p className="gg-label">{t("siteDetails.zoningTitle")}</p>
-                  <div className="gg-rows">
+                  <div className="gg-rows gg-details__zoning">
                     <div className="gg-row"><span>{t("siteDetails.land")}</span><span>{zoning.landStatus}</span></div>
                     <div className="gg-row"><span>{t("siteDetails.urbanismPlan")}</span><span>{zoning.urbanismDoc || t("common.none")}</span></div>
                     <div className="gg-row"><span>{t("siteDetails.floodRisk")}</span><span>{yesNo(zoning.floodZone)}</span></div>

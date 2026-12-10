@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { fetchSiteTimeline } from "../api/endpoints";
 import { useLanguage } from "../context/LanguageContext.jsx";
 import MetricTooltip from "./common/MetricTooltip.jsx";
+import OrbitalLoader from "./motion/OrbitalLoader.jsx";
 
 function fmtNum(val, digits = 2, suffix = "") {
   if (val === null || val === undefined || Number.isNaN(Number(val))) return "—";
@@ -68,7 +69,7 @@ export default function SiteTimelinePanel({ siteId, activeYear, onChangeYear }) 
       </div>
 
       {loading ? (
-        <p className="gg-muted">{t("telemetry.loading")}</p>
+        <OrbitalLoader size={22} label={t("telemetry.loading")} />
       ) : summary ? (
         <div className="gg-rows">
           <div className="gg-row">

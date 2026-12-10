@@ -35,10 +35,10 @@ export default function LockedEnterpriseTabs({
   activeYear,
   onChangeYear,
   onUpgrade,
-  onSwitchToEnterprise,
 }) {
   const { t } = useLanguage();
-  const [tab, setTab] = useState(null);
+  // Overview opens by default, so the blurred workspace + upgrade card are visible straight away.
+  const [tab, setTab] = useState("overview");
   const bullets = tab ? t(`lockedTabs.tabs.${tab}.bullets`) : [];
 
   return (
@@ -129,11 +129,6 @@ export default function LockedEnterpriseTabs({
                 <button type="button" className="gg-btn gg-btn--primary" onClick={() => onUpgrade?.("upgrade")}>
                   {t("lockedTabs.upgrade")}
                 </button>
-                {onSwitchToEnterprise && (
-                  <button type="button" className="gg-btn gg-btn--ghost" onClick={() => onSwitchToEnterprise(tab)}>
-                    {t("lockedTabs.switchView")}
-                  </button>
-                )}
               </div>
             </section>
           </div>

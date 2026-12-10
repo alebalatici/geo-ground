@@ -14,10 +14,13 @@ function normalizeLanguage(language) {
  * @param language {"en"|"ro"} language of the brief (active UI language)
  * @returns {Promise<any>} - Promise that resolves to the executive summary data
  */
-export function fetchExecutiveSummary(siteId, language = "en") {
+export function fetchExecutiveSummary(siteId, language = "en", { fresh = false } = {}) {
     const lang = normalizeLanguage(language);
-    return apiRequest(`/sites/${siteId}/executive-summary?language=${lang}`, {
+    // `fresh` ("Generate again") adds a cache-buster so no browser/proxy cache can return the previous brief.
+    const bust = fresh ? `&_=${Date.now()}` : "";
+    return apiRequest(`/sites/${siteId}/executive-summary?language=${lang}${bust}`, {
     method: "GET",
+    cache: fresh ? "no-store" : "default",
     }).catch((err) => {
       console.warn("Using mock executive summary:", err.message);
       return buildMockExecutiveSummary(siteId, lang);

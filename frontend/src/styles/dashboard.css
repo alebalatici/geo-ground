@@ -886,11 +886,26 @@
 }
 
 /* --- Site details: parcel intelligence ------------------------------------ */
-.gg-details-card { container-type: inline-size; }
-.gg-details__grid { display: grid; grid-template-columns: 1fr; gap: 14px; align-items: stretch; }
-/* 2x2 on a normal desktop column, 4 across when the card is very wide */
-@container (min-width: 620px) { .gg-details__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@container (min-width: 1180px) { .gg-details__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* Location | Valuation on top, Transit (and Zoning) as full-width strips below: no empty cells. */
+.gg-details__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: stretch; }
+.gg-details__box--strip,
+.gg-details__box--wide { grid-column: 1 / -1; }
+.gg-strip__head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.gg-strip__head .gg-details__note { flex-basis: 100%; margin-top: 2px; }
+.gg-strip__body { min-width: 0; margin-top: 10px; }
+.gg-strip__data { display: flex; flex-direction: column; gap: 4px; }
+@media (min-width: 768px) {
+  .gg-details__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gg-details__box--strip { display: grid; grid-template-columns: minmax(180px, 0.8fr) minmax(0, 2fr); gap: 20px; align-items: center; }
+  .gg-strip__head { flex-direction: column; align-items: flex-start; }
+  .gg-strip__head .gg-details__note { flex-basis: auto; }
+  .gg-strip__body { margin-top: 0; }
+  .gg-strip__data { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; align-items: center; }
+  .gg-strip__data .gg-transit { padding: 0; border-bottom: 0; }
+  .gg-strip__nearest { flex-direction: column; align-items: flex-start; gap: 2px; border-bottom: 0; }
+  .gg-details__zoning { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 24px; }
+  .gg-details__zoning > .gg-row:nth-last-child(-n + 3) { border-bottom: 0; }
+}
 .gg-details__boxhead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
 .gg-details__boxhead .gg-label { margin-bottom: 0; }
 .gg-mono { font-family: var(--font-family-mono); font-size: 0.75rem; }
@@ -921,8 +936,7 @@
   /* Several paragraphs: two balanced columns. A single paragraph keeps a readable measure. */
   .gg-brief .gg-brief__text--split { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 36px; }
   .gg-brief .gg-brief__text:not(.gg-brief__text--split) { max-width: 82ch; }
-  .gg-brief .gg-brief__loading { display: grid; grid-template-columns: 1fr 1fr; column-gap: 36px; }
-}
+  }
 
 /* --- Enterprise: compact toggle for the single-year telemetry card --------- */
 .gg-raw-toggle { display: flex; justify-content: flex-end; margin-top: -8px; }
@@ -931,3 +945,18 @@
 .gg-raw-toggle__btn:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; border-radius: 6px; }
 .gg-raw-toggle__chevron { display: inline-block; font-size: 0.95rem; line-height: 1; transition: transform 0.2s ease; }
 .gg-raw-toggle__btn[aria-expanded="true"] .gg-raw-toggle__chevron { transform: rotate(90deg); }
+
+/* "Generate again" — compact refresh in the brief header */
+.gg-brief__meta { flex-wrap: wrap; }
+.gg-brief__regen { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--gg-line-strong); border-radius: 999px; color: var(--text-secondary); font-size: 0.72rem; font-weight: 500; transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease; }
+.gg-brief__regen:hover:not(:disabled) { color: var(--accent-primary); border-color: var(--accent-primary); background: color-mix(in srgb, var(--accent-primary) 8%, transparent); }
+.gg-brief__regen:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
+.gg-brief__regen:disabled { opacity: 0.5; cursor: default; }
+.gg-brief__regen:not(:disabled):hover svg { transform: rotate(-120deg); }
+.gg-brief__regen svg { transition: transform 0.4s var(--easing-emphasized, ease-out); }
+.gg-brief .gg-brief__loading { min-height: 72px; justify-content: center; }
+
+/* --- Academic footer note -------------------------------------------------- */
+.gg-footnote { width: 100%; max-width: 1440px; margin: 0 auto; padding: 32px 24px 56px; }
+.gg-footnote__text { max-width: 78ch; margin: 0 auto; padding-top: 24px; border-top: 1px solid var(--gg-line); color: var(--text-muted); font-size: 0.75rem; line-height: 1.6; text-align: center; }
+@media (max-width: 768px) { .gg-footnote { padding: 16px 16px calc(96px + env(safe-area-inset-bottom, 0px)); } }

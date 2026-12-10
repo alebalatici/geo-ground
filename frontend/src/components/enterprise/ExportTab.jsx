@@ -5,6 +5,7 @@ import { LOCALES } from "../../i18n/translations.js";
 import { buildExportModel, rowSourceLabel, SOURCE_LABELS } from "./exportModel.js";
 import { buildReportHtml } from "./exportReport.js";
 import "./exportTab.css";
+import OrbitalLoader from "../motion/OrbitalLoader.jsx";
 
 function download(filename, text, mime) {
   const blob = new Blob([text], { type: mime });
@@ -259,7 +260,7 @@ export default function ExportTab({ site, activeYear, registry }) {
               ))}
             </ul>
             <button type="button" onClick={downloadPdf} disabled={Boolean(busy)} className="gg-export__cta">
-              {pdfBusy && <span className="gg-export__spinner" aria-hidden="true" />}
+              {pdfBusy && <OrbitalLoader size={20} decorative className="gg-export__orbital" />}
               {pdfBusy ? t("enterprise.export.generatingPdf") : t("enterprise.export.downloadPdf")}
             </button>
             <p className="gg-export__file">{pdfFilename}</p>

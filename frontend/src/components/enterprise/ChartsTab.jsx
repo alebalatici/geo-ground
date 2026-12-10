@@ -38,6 +38,7 @@ import {
   regimeOf,
 } from "./chartsModel.js";
 import "./enterpriseStudio.css";
+import OrbitalLoader from "../motion/OrbitalLoader.jsx";
 
 // Theme variables only, so the charts follow the dark / light theme.
 const C = {
@@ -235,7 +236,7 @@ export default function ChartsTab({ site, activeYear, insights = null }) {
     go(e.key === "ArrowRight" ? 1 : -1, e.target.getAttribute?.("role") === "tab");
   }
 
-  if (loading) return <p className="p-2 text-xs text-text-muted">{t("enterprise.charts.loading")}</p>;
+  if (loading) return <OrbitalLoader layout="block" size={44} label={t("enterprise.charts.loading")} />;
   if (state.points.length === 0) {
     return <p className="p-2 text-xs text-text-muted">{t("enterprise.charts.empty")}</p>;
   }

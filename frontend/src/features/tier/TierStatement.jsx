@@ -1,5 +1,5 @@
 import { useLanguage } from '../../context/LanguageContext.jsx';
-import useInView from '../../hooks/useInView.js';
+import TextReveal from '../../components/motion/TextReveal.jsx';
 import './tierStatement.css';
 
 /**
@@ -8,24 +8,22 @@ import './tierStatement.css';
  */
 export default function TierStatement({ tier = 'executive' }) {
   const { t } = useLanguage();
-  const [ref, inView] = useInView({ threshold: 0.2 });
   const key = tier === 'enterprise' ? 'enterprise' : 'executive';
   const titleId = `gg-tier-title-${key}`;
+  const eyebrow = t(`tierStatement.${key}.eyebrow`);
+  const title = t(`tierStatement.${key}.title`);
+  const subtitle = t(`tierStatement.${key}.subtitle`);
 
+  // Same TextReveal mechanism as the hero headline. Every unit keeps its place while hidden,
+  // so the section never shifts; the `key`s restart the typing when the tier or language changes.
   return (
-    <section
-      ref={ref}
-      className={`gg-tier gg-tier--${key}${inView ? ' gg-tier--visible' : ''}`}
-      aria-labelledby={titleId}
-    >
+    <section className={`gg-tier gg-tier--${key}`} aria-labelledby={titleId}>
       <div className="gg-tier__inner">
         <div className="gg-tier__lead">
-          <p className="gg-tier__eyebrow">{t(`tierStatement.${key}.eyebrow`)}</p>
-          <h2 id={titleId} className="gg-tier__title">
-            {t(`tierStatement.${key}.title`)}
-          </h2>
+          <TextReveal key={`e-${eyebrow}`} as="p" mode="chars" className="gg-tier__eyebrow" text={eyebrow} step={28} />
+          <TextReveal key={`t-${title}`} as="h2" mode="chars" id={titleId} className="gg-tier__title" text={title} delay={380} step={13} />
         </div>
-        <p className="gg-tier__subtitle">{t(`tierStatement.${key}.subtitle`)}</p>
+        <TextReveal key={`s-${subtitle}`} as="p" className="gg-tier__subtitle" text={subtitle} delay={1150} step={18} />
       </div>
     </section>
   );
