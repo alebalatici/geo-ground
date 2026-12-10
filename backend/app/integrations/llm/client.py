@@ -13,6 +13,7 @@ from google.genai import types
 from groq import Groq
 
 from app.core.config import get_settings
+from app.core.signal_labels import severity_label, signal_label
 from app.integrations.llm.prompts import (
     build_assistant_system_instruction,
     build_executive_prompt,
@@ -323,7 +324,7 @@ class GeminiClient:
         if language == "ro":
             return (
                 f"Terenul {telemetry.site_name} ({telemetry.city}) are în prezent statusul "
-                f"{telemetry.signal_type} (severitate {telemetry.severity}, încredere {conf_pct}). "
+                f"„{signal_label(telemetry.signal_type, 'ro')}” ({severity_label(telemetry.severity, 'ro')}, încredere {conf_pct}). "
                 f"Datele din satelit arată o variație a vegetației NDVI de {ndvi_str} și o "
                 f"variație radar Sentinel-1 SAR VV de {vv_str}.\n\n"
                 "Pasul recomandat: continuați monitorizarea automată și verificați schimbările "
@@ -331,7 +332,7 @@ class GeminiClient:
             )
         return (
             f"Site {telemetry.site_name} ({telemetry.city}) currently registers a "
-            f"{telemetry.signal_type} status ({telemetry.severity} severity, {conf_pct} confidence). "
+            f"{signal_label(telemetry.signal_type, 'en')} status ({severity_label(telemetry.severity, 'en')}, {conf_pct} confidence). "
             f"Multi-sensor telemetry shows an optical NDVI shift of {ndvi_str} alongside a "
             f"Sentinel-1 SAR VV backscatter delta of {vv_str}.\n\n"
             f"Recommended action: Continue automated 10m multi-spectral monitoring and cross-check "
@@ -351,14 +352,14 @@ class GeminiClient:
         if language == "ro":
             return (
                 f"Conform datelor din satelit pentru {telemetry.site_name} ({telemetry.city}): "
-                f"clasificarea curentă este {telemetry.signal_type} ({telemetry.severity}), "
+                f"starea curentă este {signal_label(telemetry.signal_type, 'ro')} ({severity_label(telemetry.severity, 'ro')}), "
                 f"cu variație NDVI {ndvi_str} și variație SAR VV {vv_str} "
                 f"(încredere {telemetry.confidence_score * 100:.0f}%). "
                 "Asistentul AI este momentan indisponibil, așa că afișăm valorile măsurate."
             )
         return (
             f"Based on recorded satellite telemetry for {telemetry.site_name} ({telemetry.city}): "
-            f"current classification is {telemetry.signal_type} ({telemetry.severity}), "
+            f"current status is {signal_label(telemetry.signal_type, 'en')} ({severity_label(telemetry.severity, 'en')}), "
             f"with NDVI delta {ndvi_str} and SAR VV delta {vv_str} "
             f"(confidence {telemetry.confidence_score * 100:.0f}%). "
             f"AI synthesis is temporarily unavailable, so verified sensor metrics are displayed."
@@ -375,4 +376,4 @@ def get_llm_client() -> GeminiClient:
         timeout_seconds=settings.LLM_TIMEOUT_SECONDS,
         groq_api_key=settings.GROQ_API_KEY,
         groq_model=settings.LLM_MODEL_GROQ,
-    )
+    )

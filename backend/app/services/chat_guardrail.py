@@ -12,6 +12,7 @@ from dataclasses import dataclass
 import re
 import unicodedata
 
+from app.core.signal_labels import severity_label, signal_label
 from app.schemas.intelligence import TelemetryContextPayload
 
 REASON_PROMPT_INJECTION = "prompt_injection"
@@ -60,6 +61,7 @@ ROMANIAN_WORDS = [
     "scrie", "spune", "un", "o", "toate", "toti", "de", "mai", "sus", "jos", "cu", "din",
     "sa", "fara", "acum", "asta", "acest", "aceasta", "esti", "ma", "cat", "costa", "ceva",
     "regulile", "reguli", "instructiunile", "uita", "ignora", "arata", "terenului",
+    "salut", "buna", "multumesc", "ajuta", "ajutor",
 ]
 
 
@@ -261,6 +263,72 @@ def is_off_topic(text: str) -> bool:
     return True
 
 
+GREETING_WORDS = {
+    "salut", "salutare", "buna", "hello", "hi", "hey", "hei", "ciao", "servus", "noroc",
+    "neata", "greetings", "yo",
+}
+GREETING_PAIRS = {
+    "buna ziua", "buna seara", "buna dimineata", "good morning", "good afternoon",
+    "good evening", "good day",
+}
+HELP_PHRASES = [
+    "cu ce ma poti ajuta", "cu ce ma ajuti", "cu ce poti ajuta", "ce poti face", "ce stii sa faci",
+    "ce poti sa faci", "cum ma poti ajuta", "ce faci", "ajutor", "ajuta-ma",
+    "what can you do", "how can you help", "what can you help", "what do you do",
+    "help me", "can you help", "who are you", "cine esti",
+]
+# Words that turn a greeting into a real question about the data (answered by the AI).
+DATA_WORD_STARTS = (
+    "ndvi", "sar", "radar", "lst", "temperatur", "vegeta", "constru", "buil", "cladir",
+    "pret", "price", "valoare", "value", "cost", "invest", "cump", "buy", "vand", "sell",
+    "urbanism", "puz", "permis", "permit", "autoriz", "alert", "excavat", "santier",
+    "evolut", "trend", "schimb", "change", "satel", "imagin", "harta", "map",
+)
+
+
+def detect_small_talk(text: str) -> str | None:
+    """
+    "greeting" for "salut" / "hello" (optionally with a help question), "help" for
+    "cu ce mă poți ajuta?" / "what can you do?", None for a real question about the data.
+    """
+    cleaned = clean_text(text or "")
+    words = get_words(cleaned)
+    if not words or len(words) > 12:
+        return None
+    if any(word.startswith(DATA_WORD_STARTS) for word in words):
+        return None
+    joined = " ".join(words)
+    is_greeting = words[0] in GREETING_WORDS or " ".join(words[:2]) in GREETING_PAIRS
+    is_help = any(phrase in joined or phrase in cleaned for phrase in HELP_PHRASES)
+    if is_greeting:
+        return "greeting"
+    if is_help:
+        return "help"
+    return None
+
+
+def build_greeting_reply(
+    telemetry: TelemetryContextPayload, kind: str = "greeting", language: str = "en"
+) -> str:
+    """A short, natural welcome tied to the active parcel, without telemetry dumps."""
+    status = signal_label(telemetry.signal_type, language)
+    if language == "ro":
+        opener = "Salut!" if kind == "greeting" else "Sigur, cu plăcere!"
+        return (
+            f"{opener} Sunt conectat la {telemetry.site_name} ({telemetry.city}), "
+            f"cu starea actuală: {status}. Cu ce te pot ajuta astăzi? Putem analiza evoluția "
+            "vegetației (NDVI), semnalul radar (SAR), estimarea de preț sau fezabilitatea "
+            "urbanistică."
+        )
+    opener = "Hi there!" if kind == "greeting" else "Happy to help!"
+    return (
+        f"{opener} I'm connected to {telemetry.site_name} ({telemetry.city}), current "
+        f"status: {status}. What would you like to look at today? We can go through the "
+        "vegetation trend (NDVI), the radar signal (SAR), the price estimate or the "
+        "planning feasibility."
+    )
+
+
 def check_user_message(text: str, language: str | None = None) -> GuardrailVerdict:
     """
     Check the user's message before it is sent to the AI.
@@ -436,6 +504,14 @@ def has_made_up_numbers(
     return False
 
 
+def _readable_status(telemetry: TelemetryContextPayload, language: str) -> str:
+    """'stare: teren stabil (stabil)' instead of the raw 'BASELINE_STABLE (GREEN)'."""
+    signal = signal_label(telemetry.signal_type, language)
+    severity = severity_label(telemetry.severity, language)
+    prefix = "stare" if language == "ro" else "status"
+    return f"{prefix}: {signal}" + (f" ({severity})" if severity and severity != signal else "")
+
+
 def build_safe_reply(
     telemetry: TelemetryContextPayload, user_text: str = "", language: str | None = None
 ) -> str:
@@ -448,11 +524,13 @@ def build_safe_reply(
         radar = "N/A"
 
     confidence = f"{telemetry.confidence_score * 100:.0f}%"
+    reply_language = _pick_language(user_text, language)
+    status = _readable_status(telemetry, reply_language)
 
-    if _pick_language(user_text, language) == "ro":
+    if reply_language == "ro":
         return (
             f"Iată ce arată datele din satelit pentru {telemetry.site_name} ({telemetry.city}): "
-            f"clasificare {telemetry.signal_type} ({telemetry.severity}), "
+            f"{status}, "
             f"variație NDVI {ndvi}, variație radar SAR VV {radar} (încredere {confidence}). "
             "Nu am date despre prețuri, proprietari sau autorizații; acestea se verifică la cadastru "
             "și în Certificatul de Urbanism de la primărie. Datele din satelit nu garantează "
@@ -460,7 +538,7 @@ def build_safe_reply(
         )
     return (
         f"Here is what the satellite data shows for {telemetry.site_name} ({telemetry.city}): "
-        f"classification {telemetry.signal_type} ({telemetry.severity}), "
+        f"{status}, "
         f"NDVI change {ndvi}, SAR VV radar change {radar} (confidence {confidence}). "
         "I have no data on prices, owners or permits; check those with the land registry "
         "and the Urbanism Certificate at the local city hall. Satellite data does not "

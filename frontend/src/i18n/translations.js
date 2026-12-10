@@ -537,6 +537,22 @@ const en = {
   provider: {
     demo: 'Demo data',
     offline: 'Rule-based · Offline',
+    guardrail: 'Verified from satellite data',
+  },
+
+  // Human-readable labels for the backend's alert enums (never show the raw codes).
+  signalLabels: {
+    BASELINE_STABLE: 'Stable baseline',
+    CHANGE_PENDING: 'Change under observation',
+    LAND_CLEARING: 'Land clearing',
+    CONVERSION_ACTIVE: 'Active conversion',
+    STRUCTURAL_EXPANSION: 'Structural expansion',
+    unknown: 'Unclassified signal',
+  },
+  severityLabels: {
+    GREEN: 'Stable',
+    AMBER: 'Change detected',
+    RED: 'Critical change',
   },
 
   alerts: {
@@ -1829,6 +1845,21 @@ const ro = {
   provider: {
     demo: 'Date demo',
     offline: 'Pe bază de reguli · Offline',
+    guardrail: 'Verificat din datele satelitare',
+  },
+
+  signalLabels: {
+    BASELINE_STABLE: 'Teren stabil',
+    CHANGE_PENDING: 'Schimbare în observație',
+    LAND_CLEARING: 'Defrișare / curățare teren',
+    CONVERSION_ACTIVE: 'Conversie activă',
+    STRUCTURAL_EXPANSION: 'Extindere construită',
+    unknown: 'Semnal neclasificat',
+  },
+  severityLabels: {
+    GREEN: 'Stabil',
+    AMBER: 'Schimbare detectată',
+    RED: 'Schimbare critică',
   },
 
   alerts: {

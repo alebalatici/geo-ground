@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { fetchExecutiveSummary } from "../../api/intelligenceApi.js";
+import { signalLabel } from "../../utils/signalLabels.js";
 import { formatAiProvider } from "../../utils/aiProvider.js";
 import { useLanguage } from "../../context/LanguageContext.jsx";
 import MetricTooltip from "../common/MetricTooltip.jsx";
@@ -62,7 +63,7 @@ export default function ExecutiveBriefCard({ siteId }) {
                 <div className="gg-brief__meta">
                     {brief && (
                         <>
-                            <MetricTooltip metric="signal"><span className={`gg-chip ${isAmber ? 'gg-chip--amber' : 'gg-chip--green'}`}>{brief.signal_type}</span></MetricTooltip>
+                            <MetricTooltip metric="signal"><span className={`gg-chip ${isAmber ? 'gg-chip--amber' : 'gg-chip--green'}`}>{signalLabel(t, brief.signal_type)}</span></MetricTooltip>
                             <span className="gg-provider">{formatAiProvider(brief.provider_used, t("provider"))}</span>
                         </>
                     )}

@@ -5,16 +5,20 @@
  *   "groq:llama-3.3-70b-versatile"    → "Llama 3.3 · Groq"
  *   "groq"                            → "Groq"
  */
-const DEFAULT_LABELS = { demo: "Demo data", offline: "Rule-based · Offline" };
+const DEFAULT_LABELS = { demo: "Demo data", offline: "Rule-based · Offline", guardrail: "Verified from satellite data" };
 
 /**
  * @param provider raw `provider_used` value from the backend
- * @param labels optional translated words for the non-model providers ({ demo, offline })
+ * @param labels optional translated words for the non-model providers ({ demo, offline, guardrail })
  */
 export function formatAiProvider(provider, labels = DEFAULT_LABELS) {
   const raw = String(provider ?? "").trim();
   if (!raw) return "";
-  const { demo, offline } = { ...DEFAULT_LABELS, ...labels };
+  const { demo, offline, guardrail } = { ...DEFAULT_LABELS, ...labels };
+
+  // "guardrail (ungrounded_number)" and similar: an internal safety reason, never shown raw.
+  if (/greeting/i.test(raw)) return "";
+  if (/guardrail/i.test(raw)) return guardrail;
 
   if (/mock|demo/i.test(raw)) return demo;
   if (/offline|rule|deterministic|template|heuristic/i.test(raw)) return offline;

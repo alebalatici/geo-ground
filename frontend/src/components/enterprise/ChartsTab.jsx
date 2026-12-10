@@ -6,6 +6,7 @@ import {
   ComposedChart,
   Line,
   ReferenceArea,
+  ReferenceDot,
   ReferenceLine,
   ResponsiveContainer,
   Scatter,
@@ -35,6 +36,7 @@ import {
   readLst,
   readNdvi,
   readSar,
+  regimeDomains,
   regimeOf,
 } from "./chartsModel.js";
 import "./enterpriseStudio.css";
@@ -248,7 +250,8 @@ export default function ChartsTab({ site, activeYear, insights = null }) {
   const hasPrice = Boolean(firstWith(rows, "price"));
   const lstValues = rows.map((r) => r.lst).filter(isNum).slice(0, 5);
   const baselineLst = lstValues.length ? lstValues.reduce((a, b) => a + b, 0) / lstValues.length : null;
-  const regimeRows = rows.filter((r) => isNum(r.ndvi) && isNum(r.sar));
+  // Chronological (2014 → 2026) points with both sensors, for the regime trajectory.
+  const regimeRows = rows.filter((r) => isNum(r.ndvi) && isNum(r.sar)).sort((a, b) => a.year - b.year);
   const title = t(`enterprise.charts.views.${chart}.title`);
   const idx = CHART_IDS.indexOf(chart);
 
@@ -393,7 +396,7 @@ export default function ChartsTab({ site, activeYear, insights = null }) {
           label={<TagLabel text="Landsat 30 m → Sentinel-2 10 m" />}
         />
         {tooltip}
-        {series(Area, "ndvi", "ndvi", { name: "NDVI", baseValue: domains.ndvi.domain[0] })}
+        {series(Area, "ndvi", "ndvi", { name: "NDVI", baseValue: domains.ndvi.domain[0], connectNulls: true })}
         {focusLine("ndvi")}
       </ComposedChart>
     );
@@ -414,13 +417,30 @@ export default function ChartsTab({ site, activeYear, insights = null }) {
           />
         )}
         {tooltip}
-        {series(Area, "lst", "lst", { name: "LST (°C)", baseValue: domains.lst.domain[0] })}
+        {series(Area, "lst", "lst", { name: "LST (°C)", baseValue: domains.lst.domain[0], connectNulls: true })}
         {focusLine("lst")}
       </ComposedChart>
     );
   } else {
-    const [nx0, nx1] = domains.ndvi.domain;
-    const [sy0, sy1] = domains.sar.domain;
+    const regime = regimeDomains(regimeRows);
+    const [nx0, nx1] = regime.ndvi.domain;
+    const [sy0, sy1] = regime.sar.domain;
+    const firstPt = regimeRows[0];
+    const lastPt = regimeRows.length > 1 ? regimeRows[regimeRows.length - 1] : null;
+    // Start and end years overlapping on screen (a stable parcel) share one "2018 → 2026" tag.
+    const samePlace =
+      lastPt &&
+      Math.abs(lastPt.ndvi - firstPt.ndvi) / (nx1 - nx0 || 1) < 0.06 &&
+      Math.abs(lastPt.sar - firstPt.sar) / (sy1 - sy0 || 1) < 0.06;
+    const yearTag = (r, position, text = String(r.year)) => (
+      <ReferenceDot
+        x={r.ndvi}
+        y={r.sar}
+        r={0}
+        ifOverflow="extendDomain"
+        label={{ value: text, position, offset: 9, fontSize: 10, fontWeight: 700, fill: "var(--text-primary)" }}
+      />
+    );
     const builtY = Math.min(sy1, Math.max(sy0, SAR_BUILT_DB));
     const clearX = Math.min(nx1, Math.max(nx0, NDVI_CLEARING));
     const quad = (key, color) => ({
@@ -431,19 +451,24 @@ export default function ChartsTab({ site, activeYear, insights = null }) {
     });
     body = (
       <ScatterChart margin={{ top: 16, right: 14, bottom: 14, left: 0 }}>
+        <defs>
+          <marker id={`${uid}-arrow`} viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0,1 L9,5 L0,9 z" fill="var(--text-muted)" />
+          </marker>
+        </defs>
         {grid}
         <XAxis
           type="number"
           dataKey="ndvi"
           name="NDVI"
-          domain={domains.ndvi.domain} ticks={domains.ndvi.ticks}
+          domain={regime.ndvi.domain} ticks={regime.ndvi.ticks}
           tick={AXIS_TICK}
           stroke={C.axis}
           tickLine={false}
           tickFormatter={(v) => fmt(v, 2)}
           label={{ value: "NDVI →", position: "insideBottomRight", offset: -8, fontSize: 10, fill: "var(--text-muted)" }}
         />
-        <YAxis type="number" dataKey="sar" name="SAR VV" domain={domains.sar.domain} ticks={domains.sar.ticks} tick={AXIS_TICK} stroke={C.axis} tickLine={false} width={56} tickFormatter={(v) => `${fmt(v, Number.isInteger(v) ? 0 : 1)}\u00a0dB`} />
+        <YAxis type="number" dataKey="sar" name="SAR VV" domain={regime.sar.domain} ticks={regime.sar.ticks} tick={AXIS_TICK} stroke={C.axis} tickLine={false} width={56} tickFormatter={(v) => `${fmt(v, Number.isInteger(v) ? 0 : 1)}\u00a0dB`} />
         <ZAxis range={[80, 80]} />
         <ReferenceArea x1={clearX} x2={nx1} y1={sy0} y2={sy1} fill="var(--status-green)" fillOpacity={0.07} stroke="none"
           label={{ ...quad("dense", "var(--status-green)"), position: "insideTopRight" }} />
@@ -458,7 +483,20 @@ export default function ChartsTab({ site, activeYear, insights = null }) {
           content={<ChartTooltip chart="regime" t={t} fmt={fmt} baselineLst={baselineLst} />}
           wrapperStyle={{ outline: "none", zIndex: 5 }}
         />
-        <Scatter data={regimeRows} isAnimationActive={false}>
+        {/* Subtle chronological trajectory (2014 → 2026), arrows show the direction of travel. */}
+        <Scatter
+          data={regimeRows}
+          isAnimationActive={false}
+          line={{
+            stroke: "var(--text-muted)",
+            strokeWidth: 1.25,
+            strokeOpacity: 0.7,
+            strokeDasharray: "4 3",
+            markerMid: `url(#${uid}-arrow)`,
+            markerEnd: `url(#${uid}-arrow)`,
+          }}
+          lineType="joint"
+        >
           {regimeRows.map((r) => (
             <Cell
               key={r.year}
@@ -468,6 +506,9 @@ export default function ChartsTab({ site, activeYear, insights = null }) {
             />
           ))}
         </Scatter>
+        {firstPt && samePlace && yearTag(lastPt, "top", `${firstPt.year} → ${lastPt.year}`)}
+        {firstPt && !samePlace && yearTag(firstPt, lastPt && firstPt.sar > lastPt.sar ? "top" : "bottom")}
+        {lastPt && !samePlace && yearTag(lastPt, firstPt.sar > lastPt.sar ? "bottom" : "top")}
       </ScatterChart>
     );
   }

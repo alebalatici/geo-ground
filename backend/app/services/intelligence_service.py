@@ -5,15 +5,18 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
+from app.core.signal_labels import humanize_codes
 from app.integrations.llm.client import GeminiClient, get_llm_client
 from app.repositories.site_repository import SiteRepository
 from app.services.chat_guardrail import (
     REASON_PROMPT_LEAK,
     GuardrailVerdict,
+    build_greeting_reply,
     build_safe_reply,
     check_ai_reply,
     check_user_message,
     clean_ai_reply,
+    detect_small_talk,
     remove_unsafe_history,
     resolve_reply_language,
 )
@@ -78,6 +81,7 @@ class IntelligenceService:
         summary = clean_ai_reply(result.text, truncated=getattr(result, "truncated", False))
         if not summary:
             summary = result.text
+        summary = humanize_codes(summary, language)
 
         key_signals = self._derive_key_signal_badges(telemetry, language=language)
 
@@ -123,6 +127,17 @@ class IntelligenceService:
                 language=language,
             )
 
+        # "Salut" / "What can you do?": a warm welcome for this parcel, no telemetry dump.
+        small_talk = detect_small_talk(request.message)
+        if small_talk is not None:
+            return SiteChatResponse(
+                site_id=telemetry.site_id,
+                reply=build_greeting_reply(telemetry, small_talk, language),
+                referenced_metrics={},
+                provider_used="greeting",
+                language=language,
+            )
+
         result = self.llm_client.generate_chat_reply(
             telemetry=telemetry,
             user_message=request.message,
@@ -149,6 +164,8 @@ class IntelligenceService:
         if not output_check.allowed:
             reply = output_check.safe_reply
             provider_used = f"guardrail ({output_check.reason})"
+        # A model may echo internal codes (BASELINE_STABLE, "GREEN severity"): show readable labels.
+        reply = humanize_codes(reply, language)
 
         return SiteChatResponse(
             site_id=telemetry.site_id,
@@ -323,4 +340,4 @@ class IntelligenceService:
         except (TypeError, ValueError):
             return None
         # NaN / Inf are not usable numbers (and break JSON serialisation).
-        return number if math.isfinite(number) else None
+        return number if math.isfinite(number) else None

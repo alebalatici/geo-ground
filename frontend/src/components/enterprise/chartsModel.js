@@ -149,3 +149,25 @@ export function regimeOf(ndvi, sar) {
   if (ndvi >= NDVI_CLEARING) return "dense";
   return sar >= SAR_BUILT_DB ? "built" : "cleared";
 }
+
+/**
+ * Axes for the NDVI × SAR regime plot, fitted to the parcel's own points: padding grows with
+ * the spread (never clipped, never collapsed into one dot), and a regime threshold is pulled
+ * into view only when it sits close to the data, so far-away quadrants don't squash the points.
+ */
+export function regimeDomains(regimeRows) {
+  const fit = (values, { minPad, threshold, clamp, fallback }) => {
+    const nums = values.filter(isNum);
+    if (!nums.length) return niceAxis([], { pad: 0, fallback });
+    const lo = Math.min(...nums);
+    const hi = Math.max(...nums);
+    const span = hi - lo;
+    const pad = Math.max(minPad, span * 0.2);
+    const near = threshold >= lo - Math.max(span, minPad * 2) && threshold <= hi + Math.max(span, minPad * 2);
+    return niceAxis(nums, { pad, fallback, clamp, include: near ? [threshold] : [] });
+  };
+  return {
+    ndvi: fit(regimeRows.map((r) => r.ndvi), { minPad: 0.04, threshold: NDVI_CLEARING, clamp: [-0.2, 1], fallback: [0, 1] }),
+    sar: fit(regimeRows.map((r) => r.sar), { minPad: 1, threshold: SAR_BUILT_DB, clamp: [-30, 5], fallback: [-22, 0] }),
+  };
+}

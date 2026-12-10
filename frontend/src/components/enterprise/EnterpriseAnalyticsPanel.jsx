@@ -51,6 +51,8 @@ export default function EnterpriseAnalyticsPanel({
   onSelectSite,
   recenterSignal = 0,
   onRecenter,
+  // Called with the new site after "Save site" on the main map (appends + selects it in App).
+  onSiteCreated,
   insights = null,
   // Optional: tab to open first (e.g. when coming from the Executive locked preview).
   initialTab = "overview",
@@ -132,13 +134,36 @@ export default function EnterpriseAnalyticsPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- doar la schimbarea parcelei
   }, [siteId]);
 
+  // Same drawing + "Save site" flow as Executive: the new parcel is appended and auto-selected.
+  const mainMap = (mapSitesList, activeId) => (
+    <MapPanel
+      sites={mapSitesList}
+      activeYear={activeYear}
+      selectedSiteId={activeId}
+      onSelectSite={onSelectSite}
+      recenterSignal={recenterSignal}
+      onRecenter={onRecenter}
+      onChangeYear={onChangeYear}
+      onSiteCreated={onSiteCreated}
+      tier="enterprise"
+    />
+  );
+
   if (!site) {
-    return (
+    const emptyCard = (
       <div className="gg-card gg-empty">
         <p className="gg-card__title">{t("enterprise.title")}</p>
         <p className="gg-muted">
           {t("enterprise.emptyDescription")}
         </p>
+      </div>
+    );
+    if (previewTab) return emptyCard;
+    // Keep the map so a first parcel can still be drawn and saved in Enterprise.
+    return (
+      <div className="gg-stack">
+        {mainMap(Array.isArray(sites) ? sites : [], selectedSiteId ?? null)}
+        {emptyCard}
       </div>
     );
   }
@@ -225,16 +250,7 @@ export default function EnterpriseAnalyticsPanel({
 
   return (
     <div className="gg-stack">
-      <MapPanel
-        sites={mapSites}
-        activeYear={activeYear}
-        selectedSiteId={selectedSiteId ?? site.id}
-        onSelectSite={onSelectSite}
-        recenterSignal={recenterSignal}
-        onRecenter={onRecenter}
-        onChangeYear={onChangeYear}
-        tier="enterprise"
-      />
+      {mainMap(mapSites, selectedSiteId ?? site.id)}
       {insights}
 
       <div role="tablist" className="gg-tabs" data-tour="enterprise-tabs">

@@ -151,6 +151,7 @@ function DashboardPage() {
               onChangeYear={setActiveYear}
               insights={belowMap}
               initialTab={location.state?.tab}
+              onSiteCreated={addSite}
             />
           )}
         </section>
@@ -218,7 +219,9 @@ function AppRoutes() {
         recenterSignal,
         setRecenterSignal,
         addSite: (site) => {
-          setSites((previous) => [...previous, site]);
+          if (!site?.id) return;
+          // Replace a stale copy (same id) instead of duplicating it, then select it everywhere.
+          setSites((previous) => [...previous.filter((item) => item.id !== site.id), site]);
           setSelectedSiteId(site.id);
           setRecenterSignal((previous) => previous + 1);
         },
@@ -243,4 +246,4 @@ export default function App() {
       <AppRoutes />
     </BrowserRouter>
   );
-}
+}

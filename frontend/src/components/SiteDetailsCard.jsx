@@ -4,6 +4,7 @@ import { useLanguage } from "../context/LanguageContext.jsx";
 import { LOCALES } from "../i18n/translations.js";
 import { fetchParcelInsights } from "../api/endpoints.js";
 import { formatParcelArea, ringAreaM2 } from "../utils/geo.js";
+import { signalLabel } from "../utils/signalLabels.js";
 import MetricTooltip from "./common/MetricTooltip.jsx";
 import OrbitalLoader from "./motion/OrbitalLoader.jsx";
 
@@ -219,7 +220,7 @@ export default function SiteDetailsCard({ site, loading, activeYear = 2026, tier
         {site && (
           <MetricTooltip metric="signal">
             <span className={`gg-chip ${site.status === "amber" ? "gg-chip--amber" : "gg-chip--green"}`}>
-              {site.latest_alert?.signal_type || site.status || "—"}
+              {signalLabel(t, site.latest_alert?.signal_type || (site.status === "amber" ? "CONVERSION_ACTIVE" : "BASELINE_STABLE"))}
             </span>
           </MetricTooltip>
         )}

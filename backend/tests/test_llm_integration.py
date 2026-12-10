@@ -160,7 +160,7 @@ class TestGeminiIntegration(unittest.TestCase):
 
         self.assertEqual(result.provider, "deterministic_fallback")
         self.assertIn("Cluj Innovation Logistics Hub", result.text)
-        self.assertIn("CONVERSION_ACTIVE", result.text)
+        self.assertIn("active conversion", result.text)
 
     def test_fallback_when_api_key_missing(self) -> None:
         """

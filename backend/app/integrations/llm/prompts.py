@@ -7,6 +7,7 @@ responses grounded in the supplied parcel metrics.
 """
 import math
 
+from app.core.signal_labels import signal_label
 from app.schemas.intelligence import TelemetryContextPayload
 
 SYSTEM_PROMPT_EXECUTIVE = """You are a Senior Real Estate & Land Intelligence Advisor at GeoGround.
@@ -95,6 +96,8 @@ def format_telemetry_context(
         f"Municipality / Hub: {telemetry.city}, Romania",
         f"Parcel Area: {_fmt(telemetry.area_hectares, ' ha')}",
         f"Alert Classification: {telemetry.signal_type} | Severity: {telemetry.severity}",
+        f"Readable status for the user: {signal_label(telemetry.signal_type, 'en')} / "
+        f"{signal_label(telemetry.signal_type, 'ro')} (never write the raw classification or severity codes)",
         f"Signal Confidence (Cloud-Weighted): {telemetry.confidence_score * 100:.0f}%",
         f"Observation Window: {telemetry.observation_window or 'Latest available composite'}",
         f"Sentinel-2 NDVI Baseline: {_fmt(telemetry.ndvi_baseline)} -> Current: {_fmt(telemetry.ndvi_current)} (Delta: {_fmt(telemetry.ndvi_delta, signed=True)} | Change: {_fmt(telemetry.ndvi_delta_pct, '%', signed=True)})",

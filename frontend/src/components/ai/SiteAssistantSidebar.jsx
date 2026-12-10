@@ -233,7 +233,7 @@ export default function SiteAssistantSidebar({ activeSite, activeYear = null }) 
                     </div>
                   )}
                 </div>
-                {!isUser && msg.provider && (
+                {!isUser && formatAiProvider(msg.provider, t("provider")) && (
                   <span className="gg-provider gg-msg__provider">{formatAiProvider(msg.provider, t("provider"))}</span>
                 )}
               </div>

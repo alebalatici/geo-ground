@@ -607,3 +607,48 @@ html.gg-menu-open {
     animation: none;
   }
 }
+
+/* --- Overlap guard (resize) ------------------------------------------------
+   The right column never shrinks below its content, the centre (view switcher + parcel
+   selector) absorbs the squeeze and the parcel name ellipsizes instead of pushing the
+   Tutorial "?" over the EN / RO switcher. */
+.top-navbar:not(.top-navbar--landing) .top-navbar__inner {
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(max-content, 1fr);
+}
+.top-navbar__center { min-width: 0; }
+.view-switcher { flex-shrink: 0; }
+.site-selector { flex: 0 1 auto; min-width: 0; max-width: 240px; }
+.site-selector select {
+  max-width: 240px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.top-navbar__right { flex-shrink: 0; white-space: nowrap; }
+.top-navbar__right > *,
+.tutorial-toggle,
+.lang-switch,
+.navbar-sign-in { flex-shrink: 0; white-space: nowrap; }
+
+/* Below 900px the view switcher + parcel selector wrap onto their own row. */
+@media (max-width: 900px) {
+  .top-navbar:not(.top-navbar--landing) { height: auto; }
+  .top-navbar:not(.top-navbar--landing) .top-navbar__inner {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    height: auto;
+    min-height: var(--navbar-height);
+    row-gap: 8px;
+    padding-block: 8px;
+  }
+  .top-navbar:not(.top-navbar--landing) .top-navbar__center {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-content: flex-start;
+  }
+  .site-selector { flex: 1 1 auto; max-width: none; }
+  .site-selector select { max-width: none; }
+}
+@media (max-width: 720px) {
+  .top-navbar:not(.top-navbar--landing) .top-navbar__center { justify-content: space-between; }
+}
