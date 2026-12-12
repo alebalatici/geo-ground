@@ -12,6 +12,9 @@ GeoGround tells you what is physically happening on a parcel: whether vegetation
 
 ## Live site: https://geoground.build-space.workers.dev/
 
+> [!NOTE]
+> **Cold start notice (Executive & Enterprise views):** The frontend is hosted on Cloudflare and loads immediately, while the backend API runs on a Render free-tier instance that spins down after periods of inactivity. On the first visit after an idle window, loading live data, satellite timelines, or AI briefs in the **Executive** and **Enterprise** views may take **30–50 seconds** while the Render container wakes up. Subsequent requests run at normal speed.
+
 ## Contents
 
 - [What it does](#what-it-does)
